@@ -20,19 +20,23 @@ import { usePlayerStore } from "./store/usePlayerStore";
 import { useThemeStore } from "./store/useThemeStore";
 import { useHotkeys } from "./hooks/useHotkeys";
 import { ProfilePage } from "./pages/ProfilePage";
-import { CompactFullPlayer } from './components/layout/CompactFullPlayer';
+import { CompactFullPlayer } from "./components/layout/CompactFullPlayer";
+import { useUpdaterStore } from "./store/useUpdaterStore";
 
 export function App() {
   useHotkeys();
 
   const [activePage, setActivePage] = useState<PageId>("home");
-  const [noticeVariant, setNoticeVariant] = useState<'slow' | 'bypass' | null>(null);
+  const [noticeVariant, setNoticeVariant] = useState<"slow" | "bypass" | null>(null);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelTab, setRightPanelTab] = useState<"queue" | "lyrics">("queue");
 
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const syncDom = useThemeStore((s) => s.syncDom);
+  const autoCheck = useUpdaterStore((s) => s.autoCheck);
+  const initVersion = useUpdaterStore((s) => s.initVersion);
+  const checkForUpdates = useUpdaterStore((s) => s.checkForUpdates);
 
   useEffect(() => {
     syncDom();
@@ -45,11 +49,11 @@ export function App() {
     }
 
     const slowTimer = window.setTimeout(() => {
-      setNoticeVariant((prev) => (prev === 'bypass' ? 'bypass' : 'slow'));
+      setNoticeVariant((prev) => (prev === "bypass" ? "bypass" : "slow"));
     }, 4500);
 
     const bypassTimer = window.setTimeout(() => {
-      setNoticeVariant('bypass');
+      setNoticeVariant("bypass");
     }, 15000);
 
     return () => {
@@ -57,6 +61,13 @@ export function App() {
       window.clearTimeout(bypassTimer);
     };
   }, [currentTrack?.id, isPlaying]);
+
+  useEffect(() => {
+    initVersion();
+    if (autoCheck) {
+      void checkForUpdates(true);
+    }
+  }, []);
 
   const handleOpenPanel = (tab: "queue" | "lyrics") => {
     if (rightPanelOpen && rightPanelTab === tab) {
@@ -120,7 +131,7 @@ export function App() {
 
       <NetworkNotice
         visible={noticeVariant !== null}
-        variant={noticeVariant ?? 'slow'}
+        variant={noticeVariant ?? "slow"}
         onDismiss={() => setNoticeVariant(null)}
       />
     </div>

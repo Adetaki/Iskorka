@@ -26,6 +26,8 @@
         }
       ]
     },
-    "process:default"
+    "process:default",
+    "updater:default",
+    "opener:default"
   ]
 }

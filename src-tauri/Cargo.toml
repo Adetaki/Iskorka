@@ -1,6 +1,6 @@
 [package]
 name = "iskorka"
-version = "0.1.1"
+version = "1.1.2"
 description = "Music Player"
 authors = ["Adetaki"]
 edition = "2024"

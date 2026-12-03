@@ -4,6 +4,7 @@ import twilightImg from '../assets/twilight-peek.jpg';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { HistoryRetention, usePlayerStore } from '../store/usePlayerStore';
 import { THEME_PRESETS, useThemeStore } from '../store/useThemeStore';
+import { useUpdaterStore } from '../store/useUpdaterStore';
 import {
   Sparkles,
   Globe,
@@ -16,10 +17,16 @@ import {
   Trash2,
   HardDrive,
   Shield,
+  RefreshCw,
+  Download,
+  Send,
+  ExternalLink,
 } from 'lucide-react';
 import { CacheSettingsSection } from '../components/settings/CacheSettingsSection';
 import { ZapretWizardSection } from '../components/settings/ZapretWizardSection';
 import { CollapsibleSection } from '../components/settings/CollapsibleSection';
+
+const TELEGRAM_CHANNEL_URL = 'https://t.me/iskorkaPl';
 
 const PRESETS = [
   { label: 'Без прокси', value: '' },
@@ -49,15 +56,37 @@ export function SettingsPage() {
     resetThemes,
   } = useThemeStore();
 
+  const {
+    currentVersion,
+    autoCheck,
+    status: updateStatus,
+    availableUpdate,
+    progress: updateProgress,
+    errorText: updateError,
+    initVersion,
+    setAutoCheck,
+    checkForUpdates,
+    installUpdate,
+  } = useUpdaterStore();
+
   const [proxyUrl, setProxyUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
+    initVersion();
     invoke<string>('get_proxy_config')
       .then((val) => setProxyUrl(val || ''))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
+
+  const handleOpenTelegram = async () => {
+    try {
+      await invoke('open_external_url', { url: TELEGRAM_CHANNEL_URL });
+    } catch {
+      window.open(TELEGRAM_CHANNEL_URL, '_blank', 'noopener,noreferrer');
+    }
+  };
 
   const handleSaveProxy = async (overrideVal?: string) => {
     const target = overrideVal !== undefined ? overrideVal : proxyUrl;
@@ -91,9 +120,137 @@ export function SettingsPage() {
             </p>
           </div>
           <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-violet-500/15 text-violet-200 border border-violet-400/25">
-            iskorka v1.1
+            iskorka v{currentVersion}
           </span>
         </div>
+
+        {/* Обновления и сообщество */}
+        <CollapsibleSection
+          title="Обновления и сообщество"
+          subtitle={`Текущая версия v${currentVersion} • GitHub Releases и Telegram-канал`}
+          icon={<RefreshCw className="w-4 h-4" />}
+          defaultOpen={true}
+          rightSlot={
+            <button
+              type="button"
+              onClick={handleOpenTelegram}
+              className="px-3 py-1.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-[11px] font-semibold text-sky-200 flex items-center gap-1.5 transition"
+              title="Открыть Telegram-канал Искорки"
+            >
+              <Send className="w-3 h-3" />
+              <span>ТГК Искорки</span>
+              <ExternalLink className="w-2.5 h-2.5 opacity-75" />
+            </button>
+          }
+        >
+          {/* Тоггл автопроверки */}
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0b0912] border border-white/[0.08]">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-white">Автоматически проверять обновления</div>
+              <div className="text-[11px] text-zinc-500">
+                Проверять наличие новых версий на GitHub при запуске плеера
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAutoCheck(!autoCheck)}
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition shrink-0 ${autoCheck
+                ? 'bg-violet-600 border-violet-400/50 text-white'
+                : 'bg-white/[0.04] border-white/10 text-zinc-400 hover:text-white'
+                }`}
+            >
+              {autoCheck ? 'Включено' : 'Выключено'}
+            </button>
+          </div>
+
+          {/* Ручная проверка и установка */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0b0912] border border-white/[0.08]">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-white">Версия приложения</span>
+                <span className="px-2 py-0.5 rounded-md bg-white/[0.05] text-[11px] text-zinc-300 font-mono">
+                  v{currentVersion}
+                </span>
+              </div>
+
+              {updateStatus === 'idle' && (
+                <p className="text-[11px] text-zinc-500">
+                  Нажми «Проверить обновления», чтобы свериться с GitHub Releases
+                </p>
+              )}
+
+              {updateStatus === 'checking' && (
+                <p className="text-[11px] text-violet-300 flex items-center gap-1.5">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Проверяем наличие обновлений...</span>
+                </p>
+              )}
+
+              {updateStatus === 'latest' && (
+                <p className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Последняя версия</span>
+                </p>
+              )}
+
+              {updateStatus === 'available' && availableUpdate && (
+                <p className="text-[11px] text-violet-300 font-medium">
+                  Доступна новая версия:{' '}
+                  <span className="text-white font-bold">v{availableUpdate.version}</span>
+                </p>
+              )}
+
+              {updateStatus === 'downloading' && (
+                <div className="space-y-1.5 pt-0.5">
+                  <p className="text-[11px] text-violet-300 flex items-center gap-1.5">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Скачиваем обновление... {updateProgress}%</span>
+                  </p>
+                  <div className="w-48 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-violet-500 transition-all duration-200"
+                      style={{ width: `${updateProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {updateStatus === 'error' && updateError && (
+                <p className="text-[11px] text-rose-400 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span className="break-all">{updateError}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {updateStatus === 'available' && availableUpdate && (
+                <button
+                  type="button"
+                  onClick={installUpdate}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Скачать v{availableUpdate.version}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => checkForUpdates(false)}
+                disabled={updateStatus === 'checking' || updateStatus === 'downloading'}
+                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-xs font-semibold text-white transition flex items-center gap-1.5"
+              >
+                {updateStatus === 'checking' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5" />
+                )}
+                <span>Проверить обновления</span>
+              </button>
+            </div>
+          </div>
+        </CollapsibleSection>
 
         {/* Темы и жидкое стекло */}
         <CollapsibleSection
@@ -123,11 +280,10 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setLiquidGlass(!liquidGlass)}
-              className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition shrink-0 ${
-                liquidGlass
-                  ? 'bg-violet-600 border-violet-400/50 text-white'
-                  : 'bg-white/[0.04] border-white/10 text-zinc-400 hover:text-white'
-              }`}
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition shrink-0 ${liquidGlass
+                ? 'bg-violet-600 border-violet-400/50 text-white'
+                : 'bg-white/[0.04] border-white/10 text-zinc-400 hover:text-white'
+                }`}
             >
               {liquidGlass ? 'Включено' : 'Выключено'}
             </button>
@@ -141,11 +297,10 @@ export function SettingsPage() {
                   type="button"
                   key={preset.id}
                   onClick={() => selectPreset(preset.id)}
-                  className={`text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2.5 min-w-0 ${
-                    selected
-                      ? 'bg-violet-500/15 border-violet-400/50 shadow-[0_0_24px_rgba(var(--iskorka-accent-rgb),0.18)]'
-                      : 'bg-[#0b0912] border-white/[0.08] hover:bg-white/[0.04]'
-                  }`}
+                  className={`text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2.5 min-w-0 ${selected
+                    ? 'bg-violet-500/15 border-violet-400/50 shadow-[0_0_24px_rgba(var(--iskorka-accent-rgb),0.18)]'
+                    : 'bg-[#0b0912] border-white/[0.08] hover:bg-white/[0.04]'
+                    }`}
                 >
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <span className="text-xs font-bold text-white truncate">{preset.name}</span>
@@ -173,11 +328,10 @@ export function SettingsPage() {
           </div>
 
           <div
-            className={`p-4 rounded-2xl border transition space-y-3.5 ${
-              activeTheme === 'custom'
-                ? 'bg-violet-500/10 border-violet-400/50'
-                : 'bg-[#0b0912] border-white/[0.08]'
-            }`}
+            className={`p-4 rounded-2xl border transition space-y-3.5 ${activeTheme === 'custom'
+              ? 'bg-violet-500/10 border-violet-400/50'
+              : 'bg-[#0b0912] border-white/[0.08]'
+              }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
@@ -189,11 +343,10 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={enableCustomTheme}
-                className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition shrink-0 ${
-                  activeTheme === 'custom'
-                    ? 'bg-violet-600 border-violet-400/50 text-white'
-                    : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:text-white'
-                }`}
+                className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition shrink-0 ${activeTheme === 'custom'
+                  ? 'bg-violet-600 border-violet-400/50 text-white'
+                  : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:text-white'
+                  }`}
               >
                 {activeTheme === 'custom' ? 'Активна' : 'Включить свою'}
               </button>
@@ -300,11 +453,10 @@ export function SettingsPage() {
                   type="button"
                   key={opt.value}
                   onClick={() => setHistoryRetention(opt.value)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
-                    selected
-                      ? 'bg-violet-500/20 border-violet-400/45 text-violet-200'
-                      : 'bg-[#0b0912] border-white/[0.08] text-zinc-400 hover:text-white'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${selected
+                    ? 'bg-violet-500/20 border-violet-400/45 text-violet-200'
+                    : 'bg-[#0b0912] border-white/[0.08] text-zinc-400 hover:text-white'
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -357,11 +509,10 @@ export function SettingsPage() {
                   setProxyUrl(p.value);
                   handleSaveProxy(p.value);
                 }}
-                className={`px-3 py-1 rounded-full text-[11px] border transition ${
-                  proxyUrl === p.value
-                    ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
-                    : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded-full text-[11px] border transition ${proxyUrl === p.value
+                  ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
+                  : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
+                  }`}
               >
                 {p.label}
               </button>
@@ -370,11 +521,10 @@ export function SettingsPage() {
 
           {status && (
             <div
-              className={`flex items-center gap-2 text-xs px-3 py-2 rounded-xl border ${
-                status.type === 'ok'
-                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                  : 'bg-rose-500/10 border-rose-500/25 text-rose-300'
-              }`}
+              className={`flex items-center gap-2 text-xs px-3 py-2 rounded-xl border ${status.type === 'ok'
+                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                : 'bg-rose-500/10 border-rose-500/25 text-rose-300'
+                }`}
             >
               {status.type === 'ok' ? (
                 <Check className="w-3.5 h-3.5 shrink-0" />
@@ -405,11 +555,10 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setTwilightVisible(!twilightVisible)}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition shrink-0 ${
-                twilightVisible
-                  ? 'bg-violet-600 text-white shadow-lg shadow-violet-600/30'
-                  : 'bg-white/[0.05] text-zinc-400 hover:text-white'
-              }`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition shrink-0 ${twilightVisible
+                ? 'bg-violet-600 text-white shadow-lg shadow-violet-600/30'
+                : 'bg-white/[0.05] text-zinc-400 hover:text-white'
+                }`}
             >
               {twilightVisible ? 'Включено' : 'Выключено'}
             </button>

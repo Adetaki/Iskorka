@@ -135,6 +135,7 @@ pub fn run() {
             zapret_setup::validate_zapret_dir,
             zapret_setup::start_saved_zapret_strategy,
             commands::fetch_public_playlist_tracks,
+            open_external_url,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -144,4 +145,18 @@ pub fn run() {
             }
             _ => {}
         });
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", &url])
+            .creation_flags(0x08000000)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }

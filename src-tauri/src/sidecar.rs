@@ -71,7 +71,7 @@ mod win_job {
     }
 }
 
-fn is_preview_transcoding_placeholder() {} // (не трогаем, оставлено для контекста — удалите эту строку, лишнее)
+fn is_preview_transcoding_placeholder() {}
 
 fn spawn_with_args(app: &AppHandle, strategy_args: &[String]) -> Result<(), String> {
     stop_ciadpi(app);
