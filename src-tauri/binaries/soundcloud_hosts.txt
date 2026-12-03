@@ -1,0 +1,3 @@
+playback.media-streaming.soundcloud.cloud
+sndcdn.com
+soundcloud.com

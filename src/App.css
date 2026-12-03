@@ -1,0 +1,312 @@
+@import "tailwindcss";
+
+:root {
+  --iskorka-bg: #0b0a0f;
+  --iskorka-surface: #12101a;
+  --iskorka-accent: #a855f7;
+  --iskorka-accent-2: #e879f9;
+  --iskorka-accent-rgb: 168, 85, 247;
+  --iskorka-accent-2-rgb: 232, 121, 249;
+  --iskorka-glass-blur: 16px;
+  --iskorka-surface-alpha: 100%;
+  --iskorka-bg-alpha: 100%;
+}
+
+html[data-liquid-glass="true"] {
+  --iskorka-glass-blur: 16px;
+  --iskorka-surface-alpha: 68%;
+  --iskorka-bg-alpha: 82%;
+}
+
+html[data-liquid-glass="false"] {
+  --iskorka-glass-blur: 0px;
+  --iskorka-surface-alpha: 100%;
+  --iskorka-bg-alpha: 100%;
+}
+
+@layer base {
+  body {
+    background-color: var(--iskorka-bg);
+    color: #f3f1f8;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    user-select: none;
+    overflow: hidden;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+}
+
+/* Основной фон приложения, сайдбар, шапка и панели */
+.bg-\[\#0b0a0f\],
+.bg-\[\#0b0a10\],
+.bg-\[\#0b0a11\]\/90,
+.bg-\[\#0b0a11\]\/95,
+.bg-\[\#08070d\],
+.bg-\[\#08070d\]\/90,
+.bg-\[\#08070d\]\/95,
+.bg-\[\#0a0910\]\/80,
+.bg-\[\#0a0911\] {
+  background-color: color-mix(in srgb, var(--iskorka-bg) var(--iskorka-bg-alpha), transparent) !important;
+}
+
+/* Карточки и поверхности */
+.bg-\[\#110f19\],
+.bg-\[\#12101a\],
+.bg-\[\#13111c\],
+.bg-\[\#0e0c15\],
+.bg-\[\#100e18\],
+.bg-\[\#110e1b\],
+.bg-\[\#12101c\] {
+  background-color: color-mix(in srgb, var(--iskorka-surface) var(--iskorka-surface-alpha), transparent) !important;
+}
+
+/* При включённом жидком стекле добавляем блюр и тонкий световой край */
+html[data-liquid-glass="true"] .iskorka-glass,
+html[data-liquid-glass="true"] aside,
+html[data-liquid-glass="true"] header {
+  backdrop-filter: blur(var(--iskorka-glass-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--iskorka-glass-blur)) saturate(135%);
+}
+
+html[data-liquid-glass="true"] .iskorka-glass {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+html[data-liquid-glass="false"] .iskorka-glass,
+html[data-liquid-glass="false"] aside,
+html[data-liquid-glass="false"] header {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Акцентные цвета и кнопки */
+.bg-purple-600,
+.bg-purple-500,
+.bg-violet-600 {
+  background-color: var(--iskorka-accent) !important;
+}
+
+.hover\:bg-purple-500:hover,
+.hover\:bg-purple-400:hover,
+.hover\:bg-violet-500:hover {
+  background-color: var(--iskorka-accent-2) !important;
+}
+
+.text-purple-400,
+.text-purple-300,
+.text-purple-200,
+.text-violet-300,
+.text-violet-200 {
+  color: var(--iskorka-accent-2) !important;
+}
+
+.border-purple-500,
+.border-purple-500\/40,
+.border-purple-500\/30,
+.border-purple-400\/50,
+.border-purple-400\/30,
+.border-violet-400\/50,
+.border-violet-400\/30,
+.border-violet-400\/25,
+.focus\:border-purple-500:focus,
+.focus\:border-purple-500\/50:focus,
+.focus\:border-violet-400\/50:focus {
+  border-color: rgba(var(--iskorka-accent-rgb), 0.45) !important;
+}
+
+.bg-purple-500\/15,
+.bg-purple-500\/20,
+.bg-purple-600\/20,
+.bg-purple-600\/25,
+.bg-violet-500\/15,
+.bg-violet-500\/10 {
+  background-color: rgba(var(--iskorka-accent-rgb), 0.16) !important;
+}
+
+.from-purple-600,
+.from-purple-500,
+.from-violet-500 {
+  --tw-gradient-from: var(--iskorka-accent) var(--tw-gradient-from-position) !important;
+}
+
+.to-fuchsia-600,
+.to-fuchsia-500,
+.to-fuchsia-400,
+.to-violet-500 {
+  --tw-gradient-to: var(--iskorka-accent-2) var(--tw-gradient-to-position) !important;
+}
+
+/* Небольшой запас снизу в прокручиваемом контенте, чтобы нижний край не упирался в плеер */
+main {
+  padding-bottom: 2.5rem !important;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(var(--iskorka-accent-rgb), 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--iskorka-accent-rgb), 0.45);
+}
+/* === LIQUID GLASS (ОБЪЁМНОЕ СТЕКЛО С БЛИКАМИ И РЕФЛЕКСАМИ) === */
+html[data-liquid-glass="true"] body::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 16% 18%, rgba(var(--iskorka-accent-rgb), 0.34), transparent 42%),
+    radial-gradient(circle at 84% 26%, rgba(var(--iskorka-accent-2-rgb), 0.24), transparent 45%),
+    radial-gradient(circle at 52% 88%, rgba(var(--iskorka-accent-rgb), 0.26), transparent 48%);
+  filter: blur(24px);
+}
+
+/* Стеклянные панели: сайдбар, шапка, секции, карточки */
+html[data-liquid-glass="true"] aside,
+html[data-liquid-glass="true"] header,
+html[data-liquid-glass="true"] section,
+html[data-liquid-glass="true"] .rounded-2xl {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    color-mix(in srgb, var(--iskorka-surface) 46%, transparent) 48%,
+    rgba(var(--iskorka-accent-rgb), 0.12) 100%
+  ) !important;
+  backdrop-filter: blur(22px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.26),
+    inset 0 -1.5px 2px rgba(var(--iskorka-accent-2-rgb), 0.22),
+    0 12px 32px -8px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Объёмные стеклянные капсулы и акцентные кнопки как на рефе */
+html[data-liquid-glass="true"] .bg-purple-600,
+html[data-liquid-glass="true"] .bg-purple-500,
+html[data-liquid-glass="true"] .bg-violet-600 {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--iskorka-accent-rgb), 0.88) 0%,
+    rgba(var(--iskorka-accent-2-rgb), 0.72) 100%
+  ) !important;
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.25),
+    0 8px 24px -4px rgba(var(--iskorka-accent-rgb), 0.5) !important;
+}
+
+/* Вторичные кнопки-пилюли со стеклянным ободком */
+html[data-liquid-glass="true"] .rounded-full.border,
+html[data-liquid-glass="true"] .rounded-xl.border {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 1px rgba(var(--iskorka-accent-rgb), 0.14);
+}
+/* Запас снизу под парящий плеер */
+main {
+  padding-bottom: 6rem !important;
+}
+
+/* === АВТО-КОНТРАСТ ДЛЯ СВЕТЛЫХ КАСТОМНЫХ ТЕМ === */
+html[data-theme-mode="light"] body {
+  color: #14121d;
+}
+
+html[data-theme-mode="light"] .text-white,
+html[data-theme-mode="light"] .text-zinc-100,
+html[data-theme-mode="light"] .text-zinc-200 {
+  color: #14121d !important;
+}
+
+/* Внутри залитых акцентных кнопок текст остаётся белым */
+html[data-theme-mode="light"] .bg-purple-600,
+html[data-theme-mode="light"] .bg-purple-600 *,
+html[data-theme-mode="light"] .bg-purple-500,
+html[data-theme-mode="light"] .bg-purple-500 *,
+html[data-theme-mode="light"] .bg-violet-600,
+html[data-theme-mode="light"] .bg-violet-600 * {
+  color: #ffffff !important;
+}
+
+/* Hero-баннер и карточки с картинками на главной остаются тёмными, поэтому текст в них белый */
+html[data-theme-mode="light"] .group.rounded-3xl.overflow-hidden .text-white,
+html[data-theme-mode="light"] .group.rounded-3xl.overflow-hidden .text-zinc-200,
+html[data-theme-mode="light"] .group.rounded-3xl.overflow-hidden .text-zinc-300\/90 {
+  color: #ffffff !important;
+}
+
+html[data-theme-mode="light"] .text-zinc-300,
+html[data-theme-mode="light"] .text-zinc-300\/75 {
+  color: #2c283d !important;
+}
+
+html[data-theme-mode="light"] .text-zinc-400,
+html[data-theme-mode="light"] .text-zinc-400\/75 {
+  color: #524d66 !important;
+}
+
+html[data-theme-mode="light"] .text-zinc-500,
+html[data-theme-mode="light"] .text-zinc-600 {
+  color: #6e6885 !important;
+}
+
+/* Границы и полупрозрачные белые плашки переводим в мягкий графит */
+html[data-theme-mode="light"] .border-white\/10,
+html[data-theme-mode="light"] .border-white\/15,
+html[data-theme-mode="light"] .border-white\/20,
+html[data-theme-mode="light"] .border-white\/\[0\.06\],
+html[data-theme-mode="light"] .border-white\/\[0\.07\],
+html[data-theme-mode="light"] .border-white\/\[0\.08\] {
+  border-color: rgba(20, 18, 29, 0.12) !important;
+}
+
+html[data-theme-mode="light"] .bg-white\/\[0\.03\],
+html[data-theme-mode="light"] .bg-white\/\[0\.04\],
+html[data-theme-mode="light"] .bg-white\/\[0\.05\],
+html[data-theme-mode="light"] .bg-white\/\[0\.06\],
+html[data-theme-mode="light"] .bg-white\/\[0\.08\] {
+  background-color: rgba(20, 18, 29, 0.05) !important;
+}
+
+html[data-theme-mode="light"] .hover\:bg-white\/\[0\.04\]:hover,
+html[data-theme-mode="light"] .hover\:bg-white\/\[0\.06\]:hover,
+html[data-theme-mode="light"] .hover\:bg-white\/\[0\.08\]:hover,
+html[data-theme-mode="light"] .hover\:bg-white\/\[0\.09\]:hover,
+html[data-theme-mode="light"] .hover\:bg-white\/\[0\.1\]:hover,
+html[data-theme-mode="light"] .hover\:bg-white\/\[0\.12\]:hover {
+  background-color: rgba(20, 18, 29, 0.09) !important;
+}
+
+html[data-theme-mode="light"] .bg-white\/10,
+html[data-theme-mode="light"] .bg-white\/12,
+html[data-theme-mode="light"] .bg-white\/15 {
+  background-color: rgba(20, 18, 29, 0.14) !important;
+}
+
+html[data-theme-mode="light"][data-liquid-glass="true"] aside,
+html[data-theme-mode="light"][data-liquid-glass="true"] header,
+html[data-theme-mode="light"][data-liquid-glass="true"] section,
+html[data-theme-mode="light"][data-liquid-glass="true"] .rounded-2xl {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    color-mix(in srgb, var(--iskorka-surface) 62%, transparent) 55%,
+    rgba(var(--iskorka-accent-rgb), 0.1) 100%
+  ) !important;
+  border: 1px solid rgba(20, 18, 29, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 28px -10px rgba(20, 18, 29, 0.14) !important;
+}
