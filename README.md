@@ -8,8 +8,8 @@
 ![Tauri](https://img.shields.io/badge/Tauri-2.0-24c8db?style=flat-square&logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-backend-ea580c?style=flat-square&logo=rust&logoColor=white)
 ![React](https://img.shields.io/badge/React-TypeScript-3b82f6?style=flat-square&logo=react&logoColor=white)
-![Discord](https://discord.gg/YcaWJpGNV)
-![Telegram](https://t.me/iskorkaPl)
+![Telegram](https://img.shields.io/badge/Telegram-@iskorkaPl-26A5E4?style=flat-square&logo=telegram&logoColor=white)
+![Discord](https://img.shields.io/badge/Discord-Iskorka-5865F2?style=flat-square&logo=discord&logoColor=white)
 
 Быстрый десктопный музыкальный плеер для Windows с локальной медиатекой, стримингом из SoundCloud, текстами песен, статистикой прослушиваний и кастомизируемым интерфейсом.
 
