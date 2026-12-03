@@ -1,4 +1,4 @@
-<img width="1919" height="1031" alt="image" src="https://github.com/user-attachments/assets/17925032-1b4d-4f4b-87e5-df27a6ab797a" />
+<img width="1919" height="1031" alt="image" src="https://github.com/user-attachments/assets/2daf18ff-4a7f-4376-a244-b15ab0b4f210" />
 (иллюстрация главной страницы Iskorka, кастомная тема)
 
 # Iskorka
