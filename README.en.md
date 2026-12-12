@@ -13,6 +13,10 @@
 
 A fast desktop music player for Windows featuring a local media library, SoundCloud streaming, song lyrics, listening statistics, and a customizable interface.
 
+## Disclaimer
+
+The **Iskorka** project is an unofficial client created solely for educational and informational purposes. This application is not affiliated with, endorsed by, or supported by SoundCloud. All audio content is loaded directly from the service's servers, and all rights to the music and cover art belong to their respective legal owners.
+
 ## Features
 
 - **Local Media Library & SoundCloud** — Play tracks from your local drive, search for and stream music from SoundCloud, save tracks, and manage cache limits.
