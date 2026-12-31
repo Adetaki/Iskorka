@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src/assets/iskorka-logo.jpg" alt="Логотип Iskorka" width="160">
+<img src="src/assets/New-logo.jpg" alt="Логотип Iskorka" width="160">
 
 # Iskorka
 
