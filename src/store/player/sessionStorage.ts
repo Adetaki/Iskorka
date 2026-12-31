@@ -12,6 +12,7 @@ export interface SavedPlayerSession {
   shuffle: boolean;
   repeat: boolean;
   waveMode: boolean;
+  playbackRate: number;
 }
 
 export function loadSavedPlayerSession(): SavedPlayerSession | null {
@@ -53,6 +54,13 @@ export function loadSavedPlayerSession(): SavedPlayerSession | null {
       shuffle: Boolean(parsed.shuffle),
       repeat: Boolean(parsed.repeat),
       waveMode: Boolean(parsed.waveMode),
+      playbackRate:
+        typeof parsed.playbackRate === 'number' &&
+        isFinite(parsed.playbackRate) &&
+        parsed.playbackRate >= 0.5 &&
+        parsed.playbackRate <= 2
+          ? parsed.playbackRate
+          : 1,
     };
   } catch {
     return null;
@@ -67,6 +75,7 @@ export function savePlayerSession(state: {
   shuffle: boolean;
   repeat: boolean;
   waveMode: boolean;
+  playbackRate: number;
 }) {
   try {
     if (!state.currentTrack && state.queue.length === 0) {
@@ -92,6 +101,10 @@ export function savePlayerSession(state: {
       shuffle: state.shuffle,
       repeat: state.repeat,
       waveMode: state.waveMode,
+      playbackRate:
+        isFinite(state.playbackRate) && state.playbackRate >= 0.5 && state.playbackRate <= 2
+          ? state.playbackRate
+          : 1,
     };
 
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));

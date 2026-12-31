@@ -10,13 +10,18 @@ import {
   Heart,
   Trash2,
   X,
-} from 'lucide-react';
+  Search,
+} from '../components/ui/onyx-icons';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { TrackRow } from '../components/tracks/TrackRow';
 import { Track } from '../types/track';
+import { useT } from '../i18n';
+
+type SourceFilter = 'all' | 'offline' | 'local';
 
 export function LibraryPage() {
+  const t = useT();
   const {
     folders,
     localTracks,
@@ -30,6 +35,7 @@ export function LibraryPage() {
     toggleFavorite,
     removeTracksFromLibrary,
     searchQuery,
+    setSearchQuery,
   } = useLibraryStore();
 
   const addToQueue = usePlayerStore((s) => s.addToQueue);
@@ -39,6 +45,7 @@ export function LibraryPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [targetPlaylistId, setTargetPlaylistId] = useState<string>('');
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
 
   const visiblePlaylists = useMemo(
     () => playlists.filter((p) => !deletedPlaylistIds.includes(p.id)),
@@ -48,19 +55,25 @@ export function LibraryPage() {
   const allTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const hiddenSet = new Set(hiddenLibraryTrackIds);
-    return [...offlineTracks, ...localTracks].filter((t) => {
-      if (hiddenSet.has(t.id)) return false;
+    const pool =
+      sourceFilter === 'offline'
+        ? offlineTracks
+        : sourceFilter === 'local'
+          ? localTracks
+          : [...offlineTracks, ...localTracks];
+    return pool.filter((tr) => {
+      if (hiddenSet.has(tr.id)) return false;
       if (!q) return true;
       return (
-        t.title.toLowerCase().includes(q) ||
-        t.artist.toLowerCase().includes(q) ||
-        t.album.toLowerCase().includes(q)
+        tr.title.toLowerCase().includes(q) ||
+        tr.artist.toLowerCase().includes(q) ||
+        tr.album.toLowerCase().includes(q)
       );
     });
-  }, [offlineTracks, localTracks, searchQuery, hiddenLibraryTrackIds]);
+  }, [offlineTracks, localTracks, searchQuery, hiddenLibraryTrackIds, sourceFilter]);
 
   const selectedTracks = useMemo(
-    () => allTracks.filter((t) => selectedIds.includes(t.id)),
+    () => allTracks.filter((tr) => selectedIds.includes(tr.id)),
     [allTracks, selectedIds]
   );
 
@@ -77,7 +90,7 @@ export function LibraryPage() {
     if (selectedIds.length === allTracks.length && allTracks.length > 0) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(allTracks.map((t) => t.id));
+      setSelectedIds(allTracks.map((tr) => tr.id));
     }
   };
 
@@ -92,8 +105,10 @@ export function LibraryPage() {
       await addToPlaylist(effectivePlaylistId, track.id, track);
     }
     const plName =
-      visiblePlaylists.find((p) => p.id === effectivePlaylistId)?.name || 'плейлист';
-    setActionNotice(`Добавлено в «${plName}»: ${selectedTracks.length} трек(ов)`);
+      visiblePlaylists.find((p) => p.id === effectivePlaylistId)?.name || 'playlist';
+    setActionNotice(
+      t('library.noticeAddedPlaylist', { name: plName, count: selectedTracks.length })
+    );
     clearSelection();
   };
 
@@ -101,10 +116,10 @@ export function LibraryPage() {
     if (selectedTracks.length === 0) return;
     if (next) {
       [...selectedTracks].reverse().forEach((track) => playNextInQueue(track));
-      setActionNotice(`Поставлено далее в очереди: ${selectedTracks.length}`);
+      setActionNotice(t('library.noticeNext', { count: selectedTracks.length }));
     } else {
       selectedTracks.forEach((track) => addToQueue(track));
-      setActionNotice(`Добавлено в очередь: ${selectedTracks.length}`);
+      setActionNotice(t('library.noticeQueue', { count: selectedTracks.length }));
     }
     clearSelection();
   };
@@ -116,15 +131,15 @@ export function LibraryPage() {
         await toggleFavorite(track.id, track);
       }
     }
-    setActionNotice(`Добавлено в избранное: ${selectedTracks.length}`);
+    setActionNotice(t('library.noticeFav', { count: selectedTracks.length }));
     clearSelection();
   };
 
   const handleBulkRemoveFromLibrary = () => {
     if (selectedTracks.length === 0) return;
-    const ids = selectedTracks.map((t) => t.id);
+    const ids = selectedTracks.map((tr) => tr.id);
     removeTracksFromLibrary(ids);
-    setActionNotice(`Удалено из медиатеки: ${ids.length}`);
+    setActionNotice(t('library.noticeDeleted', { count: ids.length }));
     clearSelection();
   };
 
@@ -132,9 +147,12 @@ export function LibraryPage() {
     <div className="space-y-6">
       <div className="rounded-2xl bg-[#12101a] border border-white/10 p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-white">Медиатека и оффлайн-треки</h2>
+          <h2 className="text-lg font-bold text-white">{t('library.title')}</h2>
           <p className="text-xs text-zinc-400 mt-1">
-            Скачано из Ether: {offlineTracks.length} • Локальных с диска: {localTracks.length}
+            {t('library.subtitle', {
+              offline: offlineTracks.length,
+              local: localTracks.length,
+            })}
           </p>
         </div>
 
@@ -155,7 +173,7 @@ export function LibraryPage() {
               }`}
             >
               <CheckSquare className="w-4 h-4 text-purple-400" />
-              <span>{selectionMode ? 'Отменить выбор' : 'Выбрать'}</span>
+              <span>{selectionMode ? t('library.cancelSelection') : t('library.select')}</span>
             </button>
           )}
 
@@ -164,8 +182,55 @@ export function LibraryPage() {
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-lg shadow-purple-600/20 transition"
           >
             <FolderPlus className="w-4 h-4" />
-            <span>ДОБАВИТЬ ПАПКУ С ДИСКА</span>
+            <span>{t('library.addFolder')}</span>
           </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('library.filterPlaceholder')}
+            aria-label={t('library.filterPlaceholder')}
+            className="w-full bg-[#0b0a10] border border-white/10 rounded-xl pl-10 pr-9 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.06] transition"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {(
+            [
+              { id: 'all', label: t('library.sourceAll'), count: offlineTracks.length + localTracks.length },
+              { id: 'offline', label: t('library.sourceOffline'), count: offlineTracks.length },
+              { id: 'local', label: t('library.sourceLocal'), count: localTracks.length },
+            ] as Array<{ id: SourceFilter; label: string; count: number }>
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setSourceFilter(opt.id)}
+              className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition ${
+                sourceFilter === opt.id
+                  ? 'bg-purple-500/20 border-purple-400/45 text-purple-200'
+                  : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
+              }`}
+            >
+              {opt.label}
+              <span className="ml-1.5 text-[10px] opacity-70">{opt.count}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -194,11 +259,13 @@ export function LibraryPage() {
                 <Square className="w-4 h-4 text-zinc-400" />
               )}
               <span>
-                {selectedIds.length === allTracks.length ? 'Снять со всех' : 'Выбрать все'}
+                {selectedIds.length === allTracks.length
+                  ? t('library.deselectAll')
+                  : t('library.selectAll')}
               </span>
             </button>
             <span className="text-xs font-semibold text-purple-200">
-              Выбрано: {selectedIds.length}
+              {t('library.selected', { count: selectedIds.length })}
             </span>
           </div>
 
@@ -222,7 +289,7 @@ export function LibraryPage() {
                   className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-xs font-bold text-white flex items-center gap-1.5 transition"
                 >
                   <ListMusic className="w-3.5 h-3.5" />
-                  <span>В плейлист</span>
+                  <span>{t('library.toPlaylist')}</span>
                 </button>
               </div>
             )}
@@ -233,7 +300,7 @@ export function LibraryPage() {
               className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-40 border border-white/10 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition"
             >
               <ListPlus className="w-3.5 h-3.5 text-purple-300" />
-              <span>Далее</span>
+              <span>{t('library.next')}</span>
             </button>
 
             <button
@@ -242,7 +309,7 @@ export function LibraryPage() {
               className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-40 border border-white/10 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition"
             >
               <ListPlus className="w-3.5 h-3.5 text-zinc-300" />
-              <span>В очередь</span>
+              <span>{t('library.toQueue')}</span>
             </button>
 
             <button
@@ -251,7 +318,7 @@ export function LibraryPage() {
               className="px-3 py-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 disabled:opacity-40 border border-pink-500/30 text-xs font-semibold text-pink-200 flex items-center gap-1.5 transition"
             >
               <Heart className="w-3.5 h-3.5" />
-              <span>В избранное</span>
+              <span>{t('library.toFavorites')}</span>
             </button>
 
             <button
@@ -260,7 +327,7 @@ export function LibraryPage() {
               className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-40 border border-rose-500/30 text-xs font-semibold text-rose-200 flex items-center gap-1.5 transition"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Удалить</span>
+              <span>{t('library.delete')}</span>
             </button>
           </div>
         </div>
@@ -283,10 +350,8 @@ export function LibraryPage() {
       {allTracks.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center space-y-2">
           <HardDriveDownload className="w-8 h-8 text-zinc-600 mx-auto" />
-          <div className="text-sm font-medium text-zinc-300">Пока пусто</div>
-          <div className="text-xs text-zinc-500">
-            Добавь папку с музыкой с компьютера или скачай треки во вкладке Ether.
-          </div>
+          <div className="text-sm font-medium text-zinc-300">{t('library.empty')}</div>
+          <div className="text-xs text-zinc-500">{t('library.emptyText')}</div>
         </div>
       ) : (
         <div className="space-y-2">
@@ -302,7 +367,7 @@ export function LibraryPage() {
                         ? 'bg-purple-600/25 border-purple-400/60 text-purple-200'
                         : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
                     }`}
-                    title={isChecked ? 'Снять выбор' : 'Выбрать трек'}
+                    title={isChecked ? t('library.deselectTrack') : t('library.selectTrack')}
                   >
                     {isChecked ? (
                       <CheckSquare className="w-4 h-4" />

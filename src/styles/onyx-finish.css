@@ -1,0 +1,1125 @@
+/* ==========================================================================
+   ISKORKA · ONYX FINISH PASS v2
+   Глубокая отделка трёх материалов: жидкое стекло, шлифованный металл,
+   матовый soft-touch. Плюс единое плёночное зерно и курсорный блик
+   (компонент FinishAtmosphere). Слой подключается ПОСЛЕ desktop-luxe.css
+   и при необходимости переопределяет его финишными правилами.
+   ========================================================================== */
+
+:root {
+  --onyx-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --onyx-brush-fine:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0,
+      rgba(255, 255, 255, 0.018) 1px,
+      rgba(0, 0, 0, 0.028) 1px,
+      rgba(0, 0, 0, 0.028) 2px,
+      transparent 2px,
+      transparent 5px
+    );
+  --onyx-brush-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85 0.012' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)' opacity='0.045'/%3E%3C/svg%3E");
+  --onyx-brush-fine-light:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.5) 0,
+      rgba(255, 255, 255, 0.5) 1px,
+      rgba(70, 55, 120, 0.05) 1px,
+      rgba(70, 55, 120, 0.05) 2px,
+      transparent 2px,
+      transparent 4px
+    );
+}
+
+/* ---------- Атмосферные слои: зерно и курсорный свет ---------- */
+
+.onyx-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  background-image: var(--onyx-noise);
+  background-size: 180px 180px;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+}
+html[data-theme-mode='light'] .onyx-grain {
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+}
+
+.onyx-cursor-light {
+  position: fixed;
+  inset: 0;
+  z-index: 9001;
+  pointer-events: none;
+  background: radial-gradient(
+    380px circle at var(--fx, 50%) var(--fy, 0%),
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0.03) 34%,
+    transparent 64%
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+}
+html[data-material='metallic'] .onyx-cursor-light {
+  opacity: 0.55;
+}
+html[data-material='solid'] .onyx-cursor-light {
+  opacity: 0;
+}
+html[data-theme-mode='light'] .onyx-cursor-light {
+  background: radial-gradient(
+    380px circle at var(--fx, 50%) var(--fy, 0%),
+    rgba(122, 95, 224, 0.1) 0%,
+    rgba(122, 95, 224, 0.035) 36%,
+    transparent 66%
+  );
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+html[data-material='solid'][data-theme-mode='light'] .onyx-cursor-light {
+  opacity: 0;
+}
+html[data-reduce-motion='true'] .onyx-cursor-light {
+  display: none;
+}
+
+/* Кнопка праздника всегда идеально по центру (фикс «съехавшей» иконки) */
+.onyx-icon-btn.holiday-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.onyx-icon-btn.holiday-toggle svg {
+  display: block;
+}
+
+/* ==========================================================================
+   ЖИДКОЕ СТЕКЛО — живая кромка, связь с ползунками студии
+   ========================================================================== */
+
+html[data-material='liquid-glass'] .onyx-topbar {
+  backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.18)) saturate(168%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.18)) saturate(168%) !important;
+}
+html[data-material='liquid-glass'] .onyx-sidebar {
+  backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.18)) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.18)) saturate(160%) !important;
+}
+html[data-material='liquid-glass'] .onyx-player.iskorka-player {
+  backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.36)) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.36)) saturate(175%) !important;
+}
+html[data-material='liquid-glass'] .onyx-pop {
+  backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.55)) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.55)) saturate(175%) !important;
+}
+html[data-material='liquid-glass'] .onyx-search-input {
+  backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.09)) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.09)) saturate(170%) !important;
+}
+html[data-material='liquid-glass'] .onyx-now-card {
+  backdrop-filter: blur(var(--iskorka-glass-blur, 22px)) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(var(--iskorka-glass-blur, 22px)) saturate(160%) !important;
+}
+html[data-material='liquid-glass'] .onyx-wave-card.app-wave-card {
+  backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.18)) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.18)) saturate(165%) !important;
+}
+html[data-material='liquid-glass'] .onyx-profile .profile-shell,
+html[data-material='liquid-glass'] .queue-panel {
+  backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.27)) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 1.27)) saturate(165%) !important;
+}
+html[data-material='liquid-glass'] .onyx-insight-card {
+  backdrop-filter: blur(var(--iskorka-glass-blur, 22px)) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(var(--iskorka-glass-blur, 22px)) saturate(150%) !important;
+}
+html[data-material='liquid-glass'] .onyx-meta-chip {
+  backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 0.64)) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--iskorka-glass-blur, 22px) * 0.64)) saturate(150%) !important;
+}
+
+/* Интенсивность зеркальной кромки следует за ползунком «бликов» (specular) */
+html[data-material='liquid-glass'] .onyx-hero::before,
+html[data-material='liquid-glass'] .onyx-wave-card::before,
+html[data-material='liquid-glass'] .onyx-now-card::before,
+html[data-material='liquid-glass'] .onyx-pop::before,
+html[data-material='liquid-glass'] .onyx-player.iskorka-player::before {
+  opacity: calc(0.26 + var(--iskorka-specular, 0.7) * 0.66) !important;
+}
+
+/* Медленно переливающаяся стеклянная кромка (только когда анимации разрешены) */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-hero::before,
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-wave-card::before,
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-now-card::before,
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-pop::before,
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-player.iskorka-player::before {
+    background-size: 280% 280% !important;
+    animation: onyx-rim-flow 19s ease-in-out infinite alternate;
+  }
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-hero-orb--a {
+    animation: onyx-orb-drift 17s ease-in-out infinite alternate;
+  }
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-hero-orb--b {
+    animation: onyx-orb-drift 23s ease-in-out infinite alternate-reverse;
+  }
+}
+
+@keyframes onyx-rim-flow {
+  0% {
+    background-position: 0% 42%;
+  }
+  50% {
+    background-position: 100% 58%;
+  }
+  100% {
+    background-position: 28% 100%;
+  }
+}
+@keyframes onyx-orb-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-26px, 22px, 0) scale(1.08);
+  }
+}
+
+/* ==========================================================================
+   МЕТАЛЛ — тонкий браш вшит в токены поверхностей (апгрейд v1)
+   ========================================================================== */
+
+html[data-material='metallic'] {
+  /* Старый регулярный браш из desktop-luxe отключаем — вместо него тонкая нерегулярная шлифовка */
+  --onyx-metal-brush: none;
+  --onyx-metal-sheen:
+    linear-gradient(
+      108deg,
+      transparent 8%,
+      rgba(255, 255, 255, 0.022) 28%,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k, 0.65) * 17%), transparent) 47%,
+      rgba(255, 255, 255, 0.026) 59%,
+      transparent 80%
+    );
+  --onyx-metal-surface:
+    var(--onyx-brush-tex),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k, 0.65) * 20%), var(--iskorka-metal-base)) 0%,
+      var(--iskorka-metal-base) 46%,
+      color-mix(in srgb, var(--iskorka-metal-mid) calc(var(--onyx-metal-k, 0.65) * 15%), var(--iskorka-metal-base)) 100%
+    );
+  --onyx-metal-panel:
+    var(--onyx-brush-tex),
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k, 0.65) * 26%), var(--iskorka-metal-base)) 0%,
+      var(--iskorka-metal-base) 34%,
+      color-mix(in srgb, var(--iskorka-metal-mid) calc(var(--onyx-metal-k, 0.65) * 16%), var(--iskorka-metal-base)) 56%,
+      var(--iskorka-metal-base) 76%,
+      color-mix(in srgb, var(--iskorka-metal-mid) calc(var(--onyx-metal-k, 0.65) * 22%), var(--iskorka-metal-base)) 100%
+    );
+  --onyx-metal-bar:
+    var(--onyx-brush-tex),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k, 0.65) * 24%), var(--iskorka-metal-base)) 0%,
+      var(--iskorka-metal-base) 42%,
+      color-mix(in srgb, var(--iskorka-metal-low) 72%, #000) 100%
+    );
+}
+
+/* Светлый металл: тёмный браш поверх светлых финишных градиентов */
+html[data-material='metallic'][data-theme-mode='light'] {
+  --onyx-metal-surface:
+    var(--onyx-brush-tex),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) 72%, #fff) 0%,
+      color-mix(in srgb, var(--iskorka-metal-hi) 40%, #fff) 48%,
+      color-mix(in srgb, var(--iskorka-metal-mid) 26%, #fff) 100%
+    );
+  --onyx-metal-panel:
+    var(--onyx-brush-tex),
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) 76%, #fff) 0%,
+      color-mix(in srgb, var(--iskorka-metal-hi) 46%, #fff) 36%,
+      color-mix(in srgb, var(--iskorka-metal-mid) 24%, #fff) 66%,
+      color-mix(in srgb, var(--iskorka-metal-hi) 58%, #fff) 100%
+    );
+  --onyx-metal-bar:
+    var(--onyx-brush-tex),
+    linear-gradient(
+      180deg,
+      #ffffff 0%,
+      color-mix(in srgb, var(--iskorka-metal-hi) 42%, #fff) 52%,
+      color-mix(in srgb, var(--iskorka-metal-mid) 22%, #fff) 100%
+    );
+}
+
+/* Гравированные HUD-подписи на тёмном металле */
+html[data-material='metallic'] .hud-label,
+html[data-material='metallic'] .shelf-kicker,
+html[data-material='metallic'] .now-hud-code,
+html[data-material='metallic'] .nav-index,
+html[data-material='metallic'] .topbar-page-name,
+html[data-material='metallic'] .shelf-count {
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1),
+    0 -1px 1px rgba(0, 0, 0, 0.55);
+}
+html[data-material='metallic'][data-theme-mode='light'] .hud-label,
+html[data-material='metallic'][data-theme-mode='light'] .shelf-kicker,
+html[data-material='metallic'][data-theme-mode='light'] .now-hud-code,
+html[data-material='metallic'][data-theme-mode='light'] .nav-index,
+html[data-material='metallic'][data-theme-mode='light'] .topbar-page-name,
+html[data-material='metallic'][data-theme-mode='light'] .shelf-count {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+/* Металлическим карточкам — чуть более выраженная фрезерованная кромка */
+html[data-material='metallic'] .onyx-stat-card,
+html[data-material='metallic'] .onyx-insight-card,
+html[data-material='metallic'] .onyx-profile .profile-shell,
+html[data-material='metallic'] .queue-panel,
+html[data-material='metallic'] .eq-panel {
+  border-width: 1px !important;
+}
+
+/* ==========================================================================
+   МАТОВЫЙ — мягкий верхний свет и powder-coated фактура (зерно — глобально)
+   ========================================================================== */
+
+html[data-material='solid'] .onyx-hero.app-hero,
+html[data-material='solid'] .onyx-wave-card.app-wave-card,
+html[data-material='solid'] .onyx-now-card,
+html[data-material='solid'] .onyx-stat-card,
+html[data-material='solid'] .onyx-insight-card,
+html[data-material='solid'] .onyx-profile .profile-shell,
+html[data-material='solid'] .queue-panel,
+html[data-material='solid'] .eq-panel,
+html[data-material='solid'] .onyx-pop,
+html[data-material='solid'] .onyx-player.iskorka-player,
+html[data-material='solid'] .onyx-settings > div:first-child,
+html[data-material='solid'] .onyx-settings section,
+html[data-material='solid'] .iskorka-page [class*='bg-[#12101a]'],
+html[data-material='solid'] .iskorka-page [class*='bg-[#181426]'] {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 24%) !important;
+}
+html[data-material='solid'][data-theme-mode='light'] .onyx-hero.app-hero,
+html[data-material='solid'][data-theme-mode='light'] .onyx-wave-card.app-wave-card,
+html[data-material='solid'][data-theme-mode='light'] .onyx-now-card,
+html[data-material='solid'][data-theme-mode='light'] .onyx-stat-card,
+html[data-material='solid'][data-theme-mode='light'] .onyx-insight-card,
+html[data-material='solid'][data-theme-mode='light'] .onyx-profile .profile-shell,
+html[data-material='solid'][data-theme-mode='light'] .queue-panel,
+html[data-material='solid'][data-theme-mode='light'] .eq-panel,
+html[data-material='solid'][data-theme-mode='light'] .onyx-pop,
+html[data-material='solid'][data-theme-mode='light'] .onyx-player.iskorka-player,
+html[data-material='solid'][data-theme-mode='light'] .onyx-settings > div:first-child,
+html[data-material='solid'][data-theme-mode='light'] .onyx-settings section {
+  background-image: linear-gradient(0deg, rgba(24, 18, 44, 0.035), rgba(24, 18, 44, 0) 26%) !important;
+}
+
+/* Матовым кнопкам и чипам убираем остатки глянцевого блика */
+html[data-material='solid'] .onyx-cta.app-cta,
+html[data-material='solid'] .onyx-player .app-play-btn {
+  background-image: none !important;
+}
+
+/* ==========================================================================
+   СТУДИЯ: живые мини-образцы материалов в карточках выбора
+   ========================================================================== */
+
+.onyx-settings .studio-material-card {
+  position: relative;
+  overflow: hidden;
+}
+.onyx-settings .studio-material-card .studio-material-icon {
+  position: relative;
+  overflow: hidden;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 220ms ease;
+}
+.onyx-settings .studio-material-card:hover .studio-material-icon {
+  transform: translateY(-1px) scale(1.04);
+}
+
+/* Жидкое стекло: фиолетовый блик, верхняя грань, глубина */
+.onyx-settings .studio-material-card--liquid-glass .studio-material-icon {
+  color: #fff !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.1) 38%, transparent 66%),
+    radial-gradient(130% 130% at 18% 8%, rgba(201, 184, 255, 0.95) 0%, rgba(122, 95, 224, 0.75) 46%, rgba(24, 16, 52, 0.95) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.42) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -8px 14px rgba(24, 12, 60, 0.55),
+    0 10px 20px -10px rgba(122, 95, 224, 0.9) !important;
+}
+.onyx-settings .studio-material-card--liquid-glass .studio-material-icon::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: -80%;
+  width: 55%;
+  height: 220%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: rotate(18deg);
+  transition: left 520ms ease;
+  pointer-events: none;
+}
+.onyx-settings .studio-material-card--liquid-glass:hover .studio-material-icon::after {
+  left: 130%;
+}
+
+/* Металл: браш + анизотропная полоса + тёмная гравировка иконки */
+.onyx-settings .studio-material-card--metallic .studio-material-icon {
+  color: #241d3d !important;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.16) 0,
+      rgba(255, 255, 255, 0.16) 1px,
+      rgba(0, 0, 0, 0.1) 1px,
+      rgba(0, 0, 0, 0.1) 2px,
+      transparent 2px,
+      transparent 4px
+    ),
+    linear-gradient(150deg, #f4efff 0%, #b6a7e8 24%, #6a5c9e 48%, #2c2547 72%, #9a86e6 100%) !important;
+  border-color: rgba(236, 228, 255, 0.6) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -9px 15px rgba(10, 6, 26, 0.6),
+    0 11px 22px -11px rgba(0, 0, 0, 0.95) !important;
+}
+
+/* Матовый: мягкий порошковый слой, минимум блика */
+.onyx-settings .studio-material-card--solid .studio-material-icon {
+  color: #b7b0cc !important;
+  background:
+    radial-gradient(120% 120% at 30% 12%, rgba(255, 255, 255, 0.07), transparent 55%),
+    linear-gradient(160deg, #2c2936 0%, #191722 58%, #12101a 100%) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.5),
+    0 7px 15px -11px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* Лёгкая материальная подсветка самой карточки выбора */
+.onyx-settings .studio-material-card--liquid-glass:not(.is-selected) {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 42%, transparent 72%),
+    rgba(157, 130, 247, 0.05) !important;
+}
+.onyx-settings .studio-material-card--metallic:not(.is-selected) {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 4px),
+    linear-gradient(150deg, rgba(230, 220, 255, 0.07), rgba(20, 16, 40, 0.25)) !important;
+}
+.onyx-settings .studio-material-card--solid:not(.is-selected) {
+  background:
+    radial-gradient(130% 100% at 50% -20%, rgba(255, 255, 255, 0.05), transparent 60%),
+    rgba(255, 255, 255, 0.022) !important;
+}
+
+/* Светлая тема: образцы материалов остаются выразительными */
+html[data-theme-mode='light'] .onyx-settings .studio-material-card--solid .studio-material-icon {
+  color: #5a5372 !important;
+  background:
+    radial-gradient(120% 120% at 30% 12%, #ffffff, transparent 55%),
+    linear-gradient(160deg, #e9e5f2 0%, #d7d1e6 60%, #c6bfd8 100%) !important;
+  border-color: rgba(20, 18, 29, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -8px 14px rgba(70, 55, 120, 0.18),
+    0 8px 16px -12px rgba(60, 45, 110, 0.5) !important;
+}
+
+/* Светлые подложки карточек выбора материала в светлой теме */
+html[data-theme-mode='light'] .onyx-settings .studio-material-card--liquid-glass:not(.is-selected) {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 236, 250, 0.62) 46%, rgba(226, 219, 244, 0.4)) !important;
+}
+html[data-theme-mode='light'] .onyx-settings .studio-material-card--metallic:not(.is-selected) {
+  background:
+    repeating-linear-gradient(90deg, rgba(90, 75, 150, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(150deg, #f6f4fb 0%, #e6e1f1 55%, #d9d3e8 100%) !important;
+}
+html[data-theme-mode='light'] .onyx-settings .studio-material-card--solid:not(.is-selected) {
+  background:
+    radial-gradient(130% 100% at 50% -20%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(160deg, #f4f2f9, #eae6f3) !important;
+}
+
+/* Уважение к reduce-motion для всех новых анимаций */
+html[data-reduce-motion='true'] .onyx-settings .studio-material-card--liquid-glass .studio-material-icon::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .onyx-grain {
+    opacity: 0.035;
+  }
+}
+
+/* ==========================================================================
+   НОВОГОДНИЕ ТЕМЫ (сезонные, до 5 января)
+   Светлая «Новогодняя» (тёплая карамель/красный/золото) и
+   тёмная «Новогодняя ночь» (полночь, рубин и золото).
+   ========================================================================== */
+
+/* ---------- Баннер и бейджи в студии ---------- */
+
+.studio-season-banner {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 13px;
+  padding: 11px 15px;
+  border-radius: 15px;
+  border: 1px solid rgba(239, 159, 58, 0.32);
+  background:
+    linear-gradient(115deg, rgba(212, 31, 60, 0.16) 0%, rgba(239, 159, 58, 0.13) 52%, rgba(31, 158, 137, 0.12) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 30px -22px rgba(212, 31, 60, 0.8);
+}
+.studio-season-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 10px;
+  color: #ffe3ad;
+  background: linear-gradient(150deg, rgba(212, 31, 60, 0.55), rgba(150, 20, 44, 0.65));
+  border: 1px solid rgba(255, 214, 150, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -8px rgba(212, 31, 60, 0.9);
+}
+.studio-season-banner-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--iskorka-text) 88%, #ffd9a0);
+}
+.studio-season-banner-badge {
+  flex: 0 0 auto;
+  font-family: var(--onyx-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, #ef556c, #c81e3a);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 6px 14px -6px rgba(212, 31, 60, 0.9);
+}
+
+.studio-preset-new {
+  flex: 0 0 auto;
+  font-family: var(--onyx-mono);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  padding: 3px 6px 2px;
+  border-radius: 6px;
+  color: #fff;
+  background: linear-gradient(135deg, #ef556c, #c81e3a);
+  box-shadow: 0 4px 10px -4px rgba(212, 31, 60, 0.85);
+}
+.studio-preset-limited {
+  margin-top: 3px;
+  font-family: var(--onyx-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, #e8a33d 82%, var(--iskorka-muted));
+}
+.studio-preset--seasonal.is-selected {
+  border-color: rgba(239, 159, 58, 0.6) !important;
+  box-shadow:
+    0 0 0 1px rgba(212, 31, 60, 0.28),
+    0 18px 38px -22px rgba(212, 31, 60, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+}
+.studio-preset--seasonal.is-selected .studio-preset-new {
+  background: linear-gradient(135deg, #f6c453, #e08a1e);
+}
+
+html[data-theme-mode='light'] .studio-season-banner {
+  border-color: rgba(190, 110, 30, 0.3);
+  background: linear-gradient(115deg, rgba(212, 31, 60, 0.09), rgba(239, 159, 58, 0.12) 52%, rgba(31, 158, 137, 0.08));
+}
+html[data-theme-mode='light'] .studio-season-banner-text {
+  color: #6b3a24;
+}
+
+/* ==========================================================================
+   СВЕТЛАЯ НОВОГОДНЯЯ ТЕМА (тёплая карамель + красный + золото)
+   ========================================================================== */
+
+html[data-theme-id='newyear'] {
+  --iskorka-text: #3b2417;
+  --iskorka-text-soft: #5d4030;
+  --iskorka-muted: #8a6750;
+  --iskorka-muted-2: #ab886d;
+  --iskorka-hairline: rgba(133, 74, 38, 0.14);
+  --iskorka-line: rgba(133, 74, 38, 0.22);
+}
+
+/* Тёплая праздничная подложка: крем + мягкие красный/золотой/изумрудный свет */
+html[data-theme-id='newyear'] .app-shell {
+  background:
+    radial-gradient(58% 46% at 88% -8%, rgba(212, 31, 60, 0.16), transparent 64%),
+    radial-gradient(46% 42% at 4% 104%, rgba(31, 158, 137, 0.15), transparent 66%),
+    radial-gradient(42% 38% at 42% 112%, rgba(239, 159, 58, 0.17), transparent 68%),
+    linear-gradient(168deg, #fdf4e3 0%, #f9e9d2 46%, #f4ddc1 100%) !important;
+}
+
+html[data-theme-id='newyear'] .app-shell {
+  background:
+    radial-gradient(62% 48% at 86% -6%, rgba(212, 31, 60, 0.18), transparent 64%),
+    radial-gradient(48% 42% at 6% 104%, rgba(239, 159, 58, 0.22), transparent 66%),
+    linear-gradient(168deg, #fdf4e4 0%, #f8e8d1 48%, #f2dcc0 100%) !important;
+}
+
+html[data-theme-id='newyear'] .onyx-hero.app-hero {
+  background:
+    linear-gradient(118deg, rgba(255, 252, 244, 0.72) 0%, rgba(255, 240, 218, 0.32) 34%, rgba(255, 214, 178, 0.2) 58%, rgba(214, 58, 74, 0.28) 100%),
+    radial-gradient(62% 96% at 84% 42%, rgba(214, 58, 74, 0.24), transparent 68%),
+    radial-gradient(46% 72% at 6% 0%, rgba(255, 214, 140, 0.55), transparent 70%),
+    linear-gradient(112deg, #fff8ec 0%, #ffe9c9 42%, #ffd6b4 72%, #f6b39e 100%) !important;
+  border-color: rgba(178, 64, 40, 0.22) !important;
+}
+html[data-theme-id='newyear'] .onyx-hero-title-line--accent {
+  background-image: linear-gradient(100deg, #a3122c 0%, #d41f3c 42%, #e8892f 78%, #c96a1e 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+html[data-theme-id='newyear'] .onyx-hero-kicker {
+  color: rgba(140, 52, 34, 0.92) !important;
+}
+html[data-theme-id='newyear'] .onyx-hero .hud-label {
+  color: rgba(122, 58, 36, 0.78);
+}
+
+/* Тёплые стеклянные поверхности (только жидкое стекло; металл/матовый — своими токенами) */
+html[data-theme-id='newyear'][data-material='liquid-glass'] .onyx-sidebar {
+  background:
+    linear-gradient(180deg, rgba(255, 251, 243, 0.85), rgba(255, 244, 228, 0.62)) !important;
+  border-right-color: rgba(150, 80, 40, 0.14) !important;
+}
+html[data-theme-id='newyear'][data-material='liquid-glass'] .onyx-topbar {
+  background:
+    linear-gradient(180deg, rgba(255, 251, 244, 0.9), rgba(255, 246, 232, 0.62)) !important;
+  border-bottom-color: rgba(150, 80, 40, 0.12) !important;
+}
+html[data-theme-id='newyear'][data-material='liquid-glass'] .onyx-player.iskorka-player {
+  background:
+    linear-gradient(155deg, rgba(255, 253, 247, 0.95), rgba(255, 243, 226, 0.85)) !important;
+  border-color: rgba(150, 80, 40, 0.16) !important;
+}
+html[data-theme-id='newyear'][data-material='liquid-glass'] .onyx-now-card {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.88), rgba(255, 244, 228, 0.72)) !important;
+  border-color: rgba(150, 80, 40, 0.14) !important;
+}
+html[data-theme-id='newyear'][data-material='liquid-glass'] .onyx-pop {
+  background:
+    linear-gradient(160deg, rgba(255, 252, 246, 0.98), rgba(255, 244, 230, 0.95)) !important;
+  border-color: rgba(150, 80, 40, 0.16) !important;
+}
+html[data-theme-id='newyear'][data-material='liquid-glass'] .onyx-search-input {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.94), rgba(255, 246, 232, 0.84)) !important;
+}
+html[data-theme-id='newyear'] .onyx-meta-chip {
+  background: rgba(255, 248, 236, 0.72) !important;
+  border-color: rgba(150, 80, 40, 0.16) !important;
+}
+html[data-theme-id='newyear'] .onyx-sidebar .app-nav-item--active,
+html[data-theme-id='newyear'] .onyx-sidebar .app-nav-item--active:hover {
+  color: #43231a !important;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 240, 224, 0.62) 48%, rgba(212, 31, 60, 0.15) 100%) !important;
+  border-color: rgba(212, 31, 60, 0.3) !important;
+}
+
+/* ==========================================================================
+   ТЁМНАЯ НОВОГОДНЯЯ НОЧЬ (полночь + рубин + золото)
+   ========================================================================== */
+
+html[data-theme-id='newyear-night'] .app-shell {
+  background:
+    radial-gradient(80% 62% at 86% -12%, rgba(240, 68, 92, 0.24), transparent 64%),
+    radial-gradient(58% 48% at 10% 108%, rgba(246, 196, 83, 0.13), transparent 66%),
+    linear-gradient(165deg, #0e1730 0%, #0a1122 48%, #060a16 100%) !important;
+}
+html[data-theme-id='newyear-night'] .onyx-hero.app-hero {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 32%, transparent 56%),
+    radial-gradient(58% 92% at 82% 42%, rgba(240, 68, 92, 0.32), transparent 68%),
+    radial-gradient(42% 72% at 10% 102%, rgba(246, 196, 83, 0.16), transparent 70%),
+    linear-gradient(112deg, #1d1628 0%, #141d36 46%, #0a1122 100%) !important;
+  border-color: rgba(246, 196, 83, 0.22) !important;
+}
+html[data-theme-id='newyear-night'] .onyx-hero-title-line--accent {
+  background-image: linear-gradient(100deg, #ffe1a0 0%, #f6c453 36%, #ff8a98 78%, #f0445c 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+html[data-theme-id='newyear-night'] .onyx-hero-kicker {
+  color: rgba(246, 196, 83, 0.92) !important;
+}
+html[data-theme-id='newyear-night'] .onyx-hero-ring {
+  border-color: rgba(246, 196, 83, 0.22);
+}
+
+/* ==========================================================================
+   QUEUE DECK v2 — понятная очередь
+   Панель очереди — всегда тёмная «диджейская дека» с собственными светлыми
+   токенами текста. Это чинит проблему, когда светлая тема передавала тёмные
+   токены текста в принудительно тёмную панель и строки становились нечитаемыми.
+   ========================================================================== */
+
+html[data-material][data-theme-mode] .queue-panel {
+  --iskorka-text: #f7f4ff;
+  --iskorka-text-soft: #d9d2ee;
+  --iskorka-muted: #a49cc4;
+  --iskorka-muted-2: #857da6;
+  --iskorka-hairline: rgba(255, 255, 255, 0.09);
+  --iskorka-inset-bg: rgba(255, 255, 255, 0.055);
+  --iskorka-inset-bg-strong: rgba(255, 255, 255, 0.12);
+  color: #f7f4ff;
+  width: 374px;
+  background:
+    radial-gradient(120% 58% at 100% 0%, rgba(var(--iskorka-accent-rgb), 0.17), transparent 56%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.075), transparent 30%),
+    linear-gradient(180deg, #1b1728 0%, #120f1d 52%, #0c0a16 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 34px 80px -34px rgba(0, 0, 0, 0.96),
+    0 0 64px -38px rgba(var(--iskorka-accent-rgb), 0.55) !important;
+  backdrop-filter: blur(30px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(160%) !important;
+}
+
+html[data-theme-mode] .queue-panel .queue-panel-head {
+  padding: 14px 14px 12px;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme-mode] .queue-panel .queue-tabs {
+  background: rgba(0, 0, 0, 0.34) !important;
+  border-color: rgba(255, 255, 255, 0.08);
+  padding: 3px;
+}
+html[data-theme-mode] .queue-panel .queue-tab {
+  color: #a49cc4;
+  font-size: 11.5px;
+  height: 30px;
+}
+html[data-theme-mode] .queue-panel .queue-tab:hover {
+  color: #f7f4ff;
+}
+html[data-theme-mode] .queue-panel .queue-tab.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(var(--iskorka-accent-rgb), 0.95), rgba(var(--iskorka-accent-rgb), 0.62)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 18px -8px rgba(var(--iskorka-accent-rgb), 0.9);
+}
+html[data-theme-mode] .queue-panel .queue-tab-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+html[data-theme-mode] .queue-panel .queue-tab.is-active .queue-tab-count {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+html[data-theme-mode] .queue-panel .queue-icon-btn {
+  color: #a49cc4;
+}
+html[data-theme-mode] .queue-panel .queue-icon-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme-mode] .queue-panel .queue-scroll {
+  padding: 13px 12px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+html[data-theme-mode] .queue-panel .queue-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+html[data-theme-mode] .queue-panel .queue-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+}
+
+html[data-theme-mode] .queue-panel .queue-section-label {
+  color: #857da6;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+}
+html[data-theme-mode] .queue-panel .queue-section-label.is-accent {
+  color: var(--iskorka-accent-2, #c9b8ff);
+}
+
+/* Карточка «сейчас играет» */
+html[data-theme-mode] .queue-panel .queue-now {
+  margin-bottom: 16px;
+}
+html[data-theme-mode] .queue-panel .queue-now-card {
+  gap: 12px;
+  padding: 12px;
+  border-radius: 17px;
+  border-color: rgba(var(--iskorka-accent-rgb), 0.32);
+  background:
+    linear-gradient(150deg, rgba(var(--iskorka-accent-rgb), 0.22) 0%, rgba(var(--iskorka-accent-2-rgb), 0.07) 52%, rgba(255, 255, 255, 0.03) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 18px 38px -24px rgba(0, 0, 0, 0.95);
+}
+html[data-theme-mode] .queue-panel .queue-now-art {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme-mode] .queue-panel .queue-now-title {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+html[data-theme-mode] .queue-panel .queue-now-artist {
+  font-size: 11.5px;
+  color: #b3abd4;
+  margin-top: 2px;
+}
+html[data-theme-mode] .queue-panel .queue-now-progress {
+  height: 4px;
+  margin-top: 9px;
+  background: rgba(255, 255, 255, 0.13);
+}
+html[data-theme-mode] .queue-panel .queue-now-play {
+  width: 38px;
+  height: 38px;
+}
+
+/* Заголовок «далее» */
+html[data-theme-mode] .queue-panel .queue-upnext-head {
+  padding: 2px 2px 9px;
+}
+html[data-theme-mode] .queue-panel .queue-total {
+  color: #857da6;
+  font-size: 10px;
+}
+
+/* Список строк */
+html[data-theme-mode] .queue-panel .queue-list {
+  gap: 4px;
+}
+html[data-theme-mode] .queue-panel .queue-row {
+  gap: 3px;
+  padding: 7px 7px 7px 3px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+}
+html[data-theme-mode] .queue-panel .queue-row:hover {
+  background: rgba(255, 255, 255, 0.065) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+html[data-theme-mode] .queue-panel .queue-row.is-dragging {
+  background: rgba(var(--iskorka-accent-rgb), 0.18) !important;
+  border-color: rgba(var(--iskorka-accent-rgb), 0.5) !important;
+}
+html[data-theme-mode] .queue-panel .queue-drag {
+  width: 18px;
+  color: #857da6;
+  opacity: 0.5;
+}
+html[data-theme-mode] .queue-panel .queue-row:hover .queue-drag {
+  opacity: 1;
+  color: #d9d2ee;
+}
+html[data-theme-mode] .queue-panel .queue-row-index {
+  width: 20px;
+  font-size: 10.5px;
+  color: #7d759c;
+  transition: color 150ms ease;
+}
+html[data-theme-mode] .queue-panel .queue-row:hover .queue-row-index {
+  color: var(--iskorka-accent-2, #c9b8ff);
+}
+html[data-theme-mode] .queue-panel .queue-row-art {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme-mode] .queue-panel .queue-row-title {
+  font-size: 12.8px;
+  font-weight: 650;
+  color: #f3efff;
+  letter-spacing: -0.005em;
+}
+html[data-theme-mode] .queue-panel .queue-row-artist {
+  font-size: 11px;
+  color: #a49cc4;
+  margin-top: 1.5px;
+}
+html[data-theme-mode] .queue-panel .queue-row-duration {
+  font-size: 10.5px;
+  color: #857da6;
+  margin-left: 6px;
+}
+html[data-theme-mode] .queue-panel .queue-row-actions {
+  gap: 1px;
+}
+/* Кнопка удаления видна всегда (а не только при ховере) — иначе на тач-экранах её нет */
+html[data-theme-mode] .queue-panel .queue-row-actions .queue-icon-btn:first-child {
+  opacity: 0.55;
+}
+html[data-theme-mode] .queue-panel .queue-row:hover .queue-row-actions .queue-icon-btn:first-child,
+html[data-theme-mode] .queue-panel .queue-row:focus-within .queue-row-actions .queue-icon-btn:first-child {
+  opacity: 1;
+}
+html[data-theme-mode] .queue-panel .queue-row-actions .queue-icon-btn.is-compact {
+  width: 27px;
+  height: 27px;
+}
+
+/* Пустое состояние */
+html[data-theme-mode] .queue-panel .queue-empty {
+  padding: 44px 20px 36px;
+  gap: 9px;
+}
+html[data-theme-mode] .queue-panel .queue-empty-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  color: var(--iskorka-accent-2, #c9b8ff);
+  background: rgba(var(--iskorka-accent-rgb), 0.14);
+  border-color: rgba(var(--iskorka-accent-rgb), 0.28);
+}
+html[data-theme-mode] .queue-panel .queue-empty-title {
+  font-size: 14px;
+  color: #f7f4ff;
+}
+html[data-theme-mode] .queue-panel .queue-empty-hint {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #a49cc4;
+  max-width: 250px;
+}
+
+/* Эквалайзер — тоже принудительно тёмная панель со светлыми токенами */
+html[data-material][data-theme-mode] .eq-panel {
+  --iskorka-text: #f7f4ff;
+  --iskorka-text-soft: #d9d2ee;
+  --iskorka-muted: #a49cc4;
+  --iskorka-muted-2: #857da6;
+  color: #f7f4ff;
+}
+
+/* ---------- Светлая Новогодняя: читаемость + праздничные цветные детали ---------- */
+
+html[data-theme-id='newyear'] .onyx-hero-title.app-hero-title {
+  color: #2c1710 !important;
+}
+html[data-theme-id='newyear'] .onyx-hero-sub.app-hero-sub {
+  color: #6f4a34 !important;
+}
+html[data-theme-id='newyear'] .onyx-hero-kicker {
+  color: #b03a2e !important;
+  font-weight: 800;
+}
+html[data-theme-id='newyear'] .onyx-meta-chip {
+  background: rgba(255, 252, 245, 0.85) !important;
+  border-color: rgba(190, 90, 50, 0.24) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 8px 18px -12px rgba(150, 60, 30, 0.55) !important;
+}
+html[data-theme-id='newyear'] .onyx-meta-value {
+  color: #c81e3a !important;
+}
+html[data-theme-id='newyear'] .onyx-meta-chip .hud-label {
+  color: #8a5a40 !important;
+}
+html[data-theme-id='newyear'] .onyx-meta-chip--live {
+  background: linear-gradient(135deg, rgba(212, 31, 60, 0.12), rgba(239, 159, 58, 0.14)) !important;
+  border-color: rgba(212, 31, 60, 0.3) !important;
+}
+html[data-theme-id='newyear'] .shelf-kicker,
+html[data-theme-id='newyear'] .shelf-kicker .hud-label {
+  color: #b4502c !important;
+}
+html[data-theme-id='newyear'] .shelf-count {
+  color: #c81e3a !important;
+}
+/* Тёплый скроллбар под тему */
+html[data-theme-id='newyear'] .app-main::-webkit-scrollbar-thumb,
+html[data-theme-id='newyear'] .side-nav::-webkit-scrollbar-thumb {
+  background: rgba(176, 84, 44, 0.35);
+}
+/* Активный пункт навигации — праздничный красно-золотой акцент */
+html[data-theme-id='newyear'] .onyx-sidebar .app-nav-item--active .nav-glyph {
+  background:
+    linear-gradient(150deg, #e23b53 0%, #c81e3a 52%, #9c1428 100%) !important;
+  border-color: rgba(255, 214, 150, 0.55) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 20px -10px rgba(200, 30, 58, 0.85) !important;
+}
+
+/* Индикатор CIADPI: выключенное состояние */
+.status-led.status-led--off {
+  background: #6f6889;
+  box-shadow: none;
+  animation: none;
+}
+.ciadpi-pill--off .onyx-icon,
+.ciadpi-pill--off svg {
+  opacity: 0.55;
+}
+
+/* ==========================================================================
+   ЖИВЫЕ НАСТРОЙКИ + ПРОИЗВОДИТЕЛЬНОСТЬ СТЕКЛА (v3)
+   Слайдеры студии должны реально менять интерфейс:
+   - радиус углов -> --iskorka-radius (в onyx-правилах радиусы были зашиты !important)
+   - масштаб текста -> --iskorka-font-scale (в WebView2/Chrome надёжнее всего zoom)
+   - размытие стекла -> --iskorka-glass-blur (подключено в glass-блоке выше)
+   ========================================================================== */
+
+/* Масштаб текста/контента: px-вёрстка не реагирует на rem-токены.
+   Масштабируем прокручиваемую область страницы (zoom участвует в потоке,
+   поэтому родительский скролл даёт прокрутку и ничего не обрезает),
+   а фиксированные топбар/сайдбар/плеер остаются на месте. */
+.desktop-content {
+  zoom: var(--iskorka-font-scale, 1);
+}
+
+/* Радиус углов: пересчитываем ключевые поверхности от токена слайдера */
+.onyx-hero.app-hero { border-radius: calc(var(--iskorka-radius, 16px) * 1.85) !important; }
+.onyx-profile .profile-shell { border-radius: calc(var(--iskorka-radius, 16px) * 1.75) !important; }
+.onyx-settings > div:first-child { border-radius: calc(var(--iskorka-radius, 16px) * 1.6) !important; }
+.onyx-settings section { border-radius: calc(var(--iskorka-radius, 16px) * 1.35) !important; }
+.onyx-wave-card.app-wave-card { border-radius: calc(var(--iskorka-radius, 16px) * 1.55) !important; }
+.queue-panel { border-radius: calc(var(--iskorka-radius, 16px) * 1.5) !important; }
+.onyx-pop { border-radius: calc(var(--iskorka-radius, 16px) * 1.45) !important; }
+.onyx-player.iskorka-player { border-radius: calc(var(--iskorka-radius, 16px) * 1.45) !important; }
+.onyx-stat-card { border-radius: calc(var(--iskorka-radius, 16px) * 1.35) !important; }
+.onyx-insight-card { border-radius: calc(var(--iskorka-radius, 16px) * 1.2) !important; }
+.onyx-now-card { border-radius: calc(var(--iskorka-radius, 16px) * 1.15) !important; }
+.onyx-home .media-card-art { border-radius: calc(var(--iskorka-radius, 16px) * 1.1) !important; }
+.onyx-meta-chip { border-radius: calc(var(--iskorka-radius, 16px) * 0.72) !important; }
+.onyx-sidebar .onyx-nav-item { border-radius: calc(var(--iskorka-radius, 16px) * 0.92) !important; }
+.onyx-cta.app-cta,
+.onyx-ghost-btn,
+.onyx-soft-btn { border-radius: calc(var(--iskorka-radius, 16px) * 0.9) !important; }
+.onyx-icon-btn { border-radius: calc(var(--iskorka-radius, 16px) * 0.82) !important; }
+.onyx-search-input { border-radius: 999px !important; }
+
+/* ---------- ПРОИЗВОДИТЕЛЬНОСТЬ: меньше дорогих backdrop-filter ----------
+   Размытие оставляем только на «хроме» (топбар, сайдбар, плеер, поповер, поиск,
+   очередь). На контентных карточках размытие по большей части нечего не показывает,
+   но дорого пересчитывается при скролле и анимациях. */
+html[data-material='liquid-glass'] .onyx-wave-card.app-wave-card,
+html[data-material='liquid-glass'] .onyx-now-card,
+html[data-material='liquid-glass'] .onyx-meta-chip,
+html[data-material='liquid-glass'] .onyx-insight-card,
+html[data-material='liquid-glass'] .onyx-profile .profile-shell,
+html[data-material='liquid-glass'] .onyx-settings > div:first-child,
+html[data-material='liquid-glass'] .onyx-settings section,
+html[data-material='liquid-glass'] .iskorka-page [class*='bg-[#12101a]'],
+html[data-material='liquid-glass'] .iskorka-page [class*='bg-[#181426]'] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Очередь — оверлей поверх контента: оставляем умеренное размытие (не 30px) */
+html[data-theme-mode] .queue-panel {
+  backdrop-filter: blur(20px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+}
+
+/* Бесконечная анимация background-position на замаскированных кромках —
+   постоянный репейнт больших карточек. Отключаем: кромка остаётся статичной. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-hero::before,
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-wave-card::before,
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-now-card::before,
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-pop::before,
+  html[data-material='liquid-glass'][data-reduce-motion='false'] .onyx-player.iskorka-player::before {
+    animation: none !important;
+  }
+}
+
+/* Гирлянда: убираем анимацию filter (яркость) у лампочек — это дорогой репейнт;
+   оставляем только compositor-friendly opacity/transform. */
+.ny-bulb {
+  animation-name: ny-twinkle-opacity !important;
+}
+@keyframes ny-twinkle-opacity {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* Снег и блёстки не должны заставлять страницу переполняться при zoom */
+.ny-decor,
+.onyx-grain,
+.onyx-cursor-light {
+  max-width: 100vw;
+  max-height: 100vh;
+}
+
+/* Курсорный блик двигаем трансформом маленького слоя, а не позицией радиала
+   на полном экране (меньше репейнтов и mix-blend по всей площади). */
+.onyx-cursor-light {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: 620px;
+  height: 620px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 38%, transparent 66%);
+  transform: translate3d(calc(var(--fx, 50%) - 310px), calc(var(--fy, 0%) - 310px), 0);
+  will-change: transform;
+}
+html[data-theme-mode='light'] .onyx-cursor-light {
+  background: radial-gradient(circle, rgba(122, 95, 224, 0.12) 0%, rgba(122, 95, 224, 0.04) 40%, transparent 68%);
+}
+
+/* Плотность стекла (glassOpacity 20..92%) реально управляет альфой главных
+   стеклянных поверхностей в тёмных темах (в светлых темах свои тёплые/светлые фоны). */
+html[data-material='liquid-glass']:not([data-theme-mode='light']) .onyx-sidebar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.012) 30%, transparent 62%),
+    color-mix(in srgb, #0d0c15 var(--iskorka-glass-alpha, 58%), transparent) !important;
+}
+html[data-material='liquid-glass']:not([data-theme-mode='light']) .onyx-topbar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 78%),
+    color-mix(in srgb, #0c0b14 var(--iskorka-glass-alpha, 58%), transparent) !important;
+}
+html[data-material='liquid-glass']:not([data-theme-mode='light']) .onyx-player.iskorka-player {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.025) 34%, transparent 58%),
+    color-mix(in srgb, #100f1a var(--iskorka-glass-alpha, 58%), transparent) !important;
+}

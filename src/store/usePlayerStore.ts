@@ -5,12 +5,21 @@ import {
   getPlayableLocalSrc,
   getWaveTracksApi,
   prepareSoundCloudStream,
+  prepareYandexStream,
+  prepareYouTubeStream,
   recordPlaySeed,
+  searchSoundCloud,
+  searchYandexMusic,
+  searchYtMusic,
 } from '../lib/tauri';
+import { interleaveManyTracks, isYandexTrack, isYouTubeTrack } from '../lib/musicSearch';
+import { useSourceStore } from './useSourceStore';
 import { useLibraryStore } from './useLibraryStore';
 import { loadSavedPlayerSession, savePlayerSession } from './player/sessionStorage';
-import { bindMediaSessionHandlers, syncMediaSession } from './player/mediaSession';
+import { bindMediaSessionHandlers, syncMediaSession, syncMediaSessionPosition } from './player/mediaSession';
 import { useProfileStore } from './useProfileStore';
+import { pushToast } from './useToastStore';
+import { detectLanguage, translate } from '../i18n';
 
 export interface HistoryEntry {
   track: Track;
@@ -22,6 +31,8 @@ export type HistoryRetention = '1d' | '7d' | '30d' | 'forever';
 interface PlayerState {
   currentTrack: Track | null;
   queue: Track[];
+  /** Название коллекции, из которой запущена очередь (подпись в мобильном плеере). */
+  queueLabel: string | null;
   playedIds: string[];
   skippedIds: string[];
   unavailableTracks: string[];
@@ -36,21 +47,35 @@ interface PlayerState {
   volume: number;
   shuffle: boolean;
   repeat: boolean;
+  playbackRate: number;
+  /** Таймер сна: момент (мс), когда воспроизведение остановится. */
+  sleepTimerEndsAt: number | null;
+  /** Процент буферизации текущего трека (0..100). */
+  bufferedPercent: number;
 
   playTrack: (
     track: Track,
     queue?: Track[],
     enableWave?: boolean,
-    initialSeekTime?: number
+    initialSeekTime?: number,
+    sourceLabel?: string
   ) => Promise<void>;
   startMyWave: (seedTrack?: Track) => Promise<void>;
+  /** Снять блокировку с трека и попробовать воспроизвести его снова. */
+  retryTrack: (track: Track, queue?: Track[]) => Promise<void>;
   playNextInQueue: (track: Track) => void;
   addToQueue: (track: Track) => void;
+  removeFromQueue: (trackId: string) => void;
+  moveInQueue: (trackId: string, delta: number) => void;
+  reorderQueue: (fromId: string, toId: string) => void;
+  clearQueue: () => void;
   togglePlay: () => void;
   nextTrack: () => Promise<void>;
   prevTrack: () => void;
   seek: (time: number) => void;
   setVolume: (vol: number) => void;
+  setPlaybackRate: (rate: number) => void;
+  setSleepTimer: (minutes: number | null) => void;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
   setHistoryRetention: (retention: HistoryRetention) => void;
@@ -130,17 +155,49 @@ function savePlayHistory(items: HistoryEntry[]): void {
 }
 
 const initialSession = loadSavedPlayerSession();
+
+// Аудиоэлемент создаём до стора: его инициализация обращается к audio
+// (восстановление сессии, медиа-сессия).
+const audio = new Audio();
+audio.preload = 'auto';
+// Медиа идёт по протоколу asset:// (другой origin). Без CORS-режима
+// MediaElementSource в WebAudio выдаёт тишину, и эквалайзер «не работает».
+audio.crossOrigin = 'anonymous';
+audio.volume = initialSession?.volume ?? 0.8;
+audio.playbackRate = initialSession?.playbackRate ?? 1;
+
 const initialRetention = loadHistoryRetention();
 const initialHistory = loadPlayHistory(initialRetention);
 savePlayHistory(initialHistory);
 
-const audio = new Audio();
-audio.volume = initialSession?.volume ?? 0.8;
+const MIN_PLAYBACK_RATE = 0.5;
+const MAX_PLAYBACK_RATE = 2;
+
+function clampPlaybackRate(rate: number): number {
+  if (!Number.isFinite(rate)) return 1;
+  return Math.min(MAX_PLAYBACK_RATE, Math.max(MIN_PLAYBACK_RATE, Math.round(rate * 100) / 100));
+}
+
+function computeBufferedPercent(): number {
+  try {
+    const duration = audio.duration;
+    if (!duration || !isFinite(duration) || duration <= 0) return 0;
+    const ranges = audio.buffered;
+    if (!ranges || ranges.length === 0) return 0;
+    const end = ranges.end(ranges.length - 1);
+    return Math.min(100, Math.max(0, (end / duration) * 100));
+  } catch {
+    return 0;
+  }
+}
 
 let hlsInstance: Hls | null = null;
 let playRequestId = 0;
 let preloadTimer: number | null = null;
+let sleepTimerHandle: number | null = null;
 let consecutiveSkips = 0;
+/** id трека, для которого уже сработала защита от 30-секундного превью (один раз). */
+let previewGuardTrackId: string | null = null;
 let lastAudioTickTime = 0;
 let currentTrackCompletedTracked = false;
 let pendingResumeSeekTime: number | null =
@@ -341,12 +398,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       shuffle: s.shuffle,
       repeat: s.repeat,
       waveMode: s.waveMode,
+      playbackRate: s.playbackRate,
     });
   };
 
-  if (initialSession?.currentTrack) {
-    syncMediaSession(initialSession.currentTrack, false);
-  }
+  // Единая точка синхронизации системной медиа-сессии (MediaSession API).
+  const syncMediaState = (track: Track | null, playing: boolean) => {
+    syncMediaSession(track, playing);
+  };
 
   bindMediaSessionHandlers({
     onPlay: () => {
@@ -358,7 +417,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       if (!audio.paused) {
         audio.pause();
         set({ isPlaying: false });
-        syncMediaSession(get().currentTrack, false);
+        syncMediaState(get().currentTrack, false);
         persistNow();
       }
     },
@@ -371,6 +430,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     onSeekTo: (time) => {
       get().seek(time);
     },
+    onSeekBackward: () => {
+      get().seek(Math.max(0, (audio.currentTime || 0) - 10));
+    },
+    onSeekForward: () => {
+      const dur = audio.duration || get().duration || 0;
+      const target = (audio.currentTime || 0) + 10;
+      get().seek(dur > 0 ? Math.min(dur, target) : target);
+    },
+    onStop: () => {
+      audio.pause();
+    },
   });
 
   window.setInterval(() => {
@@ -382,11 +452,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
   audio.addEventListener('play', () => {
     lastAudioTickTime = audio.currentTime || 0;
     set({ isPlaying: true, isLoadingStream: false });
-    syncMediaSession(get().currentTrack, true);
+    syncMediaState(get().currentTrack, true);
   });
   audio.addEventListener('pause', () => {
     set({ isPlaying: false });
-    syncMediaSession(get().currentTrack, false);
+    syncMediaState(get().currentTrack, false);
     persistNow();
   });
   audio.addEventListener('timeupdate', () => {
@@ -403,12 +473,53 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       useProfileStore.getState().recordTrackCompleted();
     }
 
+    syncMediaSessionPosition(nowTime, dur, audio.playbackRate);
+
     set({ currentTime: nowTime });
   });
   audio.addEventListener('loadedmetadata', () => {
     if (!isNaN(audio.duration) && isFinite(audio.duration)) {
       set({ duration: audio.duration });
     }
+    set({ bufferedPercent: computeBufferedPercent() });
+
+    // Защита от 30-секундных превью (Яндекс/YouTube/старый кэш):
+    // метаданные трека обещают полную версию, а фактический файл короткий.
+    const metaTrack = get().currentTrack;
+    const realDuration = audio.duration;
+    if (
+      metaTrack &&
+      previewGuardTrackId !== metaTrack.id &&
+      metaTrack.duration > 75 &&
+      Number.isFinite(realDuration) &&
+      realDuration > 1 &&
+      realDuration < 45 &&
+      realDuration < metaTrack.duration * 0.5
+    ) {
+      previewGuardTrackId = metaTrack.id;
+      try {
+        pushToast(translate(detectLanguage(), 'player.previewSkipped'), {
+          tone: 'info',
+          icon: 'sparkles',
+          duration: 4200,
+        });
+      } catch {
+        // тост — необязательная часть защиты
+      }
+      const unavailable = Array.from(new Set([...get().unavailableTracks, metaTrack.id]));
+      set({ unavailableTracks: unavailable, isLoadingStream: false });
+      window.setTimeout(() => {
+        if (get().currentTrack?.id === metaTrack.id) {
+          void get().nextTrack();
+        }
+      }, 650);
+    }
+  });
+  audio.addEventListener('progress', () => {
+    set({ bufferedPercent: computeBufferedPercent() });
+  });
+  audio.addEventListener('canplay', () => {
+    set({ bufferedPercent: computeBufferedPercent() });
   });
   audio.addEventListener('ended', () => {
     if (!currentTrackCompletedTracked) {
@@ -426,6 +537,223 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }
   });
 
+  /**
+   * Нормализует название для сравнения версий одного трека:
+   * убирает «(Official Video)», «feat.», регистр и пунктуацию.
+   */
+  const normalizeMatchText = (value: string): string =>
+    value
+      .toLowerCase()
+      .replace(/\((?:feat|ft|prod|official|video|audio|lyrics?)[^)]*\)/g, ' ')
+      .replace(/\b(official|video|audio|lyrics?|remaster(?:ed)?|version|hd|hq)\b/g, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
+
+  /**
+   * YouTube всё чаще отвечает bot-check'ом, а Яндекс без токена отдаёт превью.
+   * В этих случаях ищем ту же песню в SoundCloud, чтобы трек всё-таки играл.
+   */
+  const findSoundCloudFallback = async (track: Track): Promise<Track | null> => {
+    try {
+      const results = await searchSoundCloud(`${track.artist} ${track.title}`.trim());
+      const targetTitle = normalizeMatchText(track.title);
+      const targetArtist = normalizeMatchText(track.artist);
+      let best: { track: Track; score: number } | null = null;
+
+      for (const candidate of results) {
+        if (!candidate.stream_url) continue;
+        const title = normalizeMatchText(candidate.title);
+        const artist = normalizeMatchText(candidate.artist);
+        let score = 0;
+
+        if (title && targetTitle) {
+          if (title === targetTitle) {
+            score += 60;
+          } else if (title.includes(targetTitle) || targetTitle.includes(title)) {
+            score += 35;
+          } else {
+            const words = targetTitle.split(' ').filter((w) => w.length > 2);
+            const hits = words.filter((w) => title.includes(w)).length;
+            score += Math.round((hits / Math.max(1, words.length)) * 25);
+          }
+        }
+        if (artist && targetArtist) {
+          if (artist === targetArtist) {
+            score += 30;
+          } else if (artist.includes(targetArtist) || targetArtist.includes(artist)) {
+            score += 15;
+          }
+        }
+        if (track.duration > 0 && candidate.duration > 0) {
+          score -= Math.min(25, Math.abs(candidate.duration - track.duration) / 2);
+        }
+
+        if (!best || score > best.score) best = { track: candidate, score };
+      }
+
+      if (best && best.score >= 45) {
+        console.warn(
+          `Основной источник недоступен, играю версию из SoundCloud: ${best.track.artist} — ${best.track.title}`
+        );
+        return best.track;
+      }
+    } catch (e) {
+      console.warn('Не удалось найти резервную версию в SoundCloud:', e);
+    }
+    return null;
+  };
+
+  const refreshSoundCloudTrack = async (track: Track): Promise<Track | null> => {
+    try {
+      const results = await searchSoundCloud(`${track.artist} ${track.title}`.trim());
+      const targetTitle = normalizeMatchText(track.title);
+      const targetArtist = normalizeMatchText(track.artist);
+
+      const byId = results.find((candidate) => candidate.id === track.id && candidate.stream_url);
+      if (byId) return byId;
+
+      let best: { track: Track; score: number } | null = null;
+      for (const candidate of results) {
+        if (!candidate.stream_url) continue;
+        const title = normalizeMatchText(candidate.title);
+        const artist = normalizeMatchText(candidate.artist);
+        let score = 0;
+        if (title && targetTitle) {
+          if (title === targetTitle) score += 60;
+          else if (title.includes(targetTitle) || targetTitle.includes(title)) score += 35;
+        }
+        if (artist && targetArtist) {
+          if (artist === targetArtist) score += 30;
+          else if (artist.includes(targetArtist) || targetArtist.includes(artist)) score += 15;
+        }
+        if (track.duration > 0 && candidate.duration > 0) {
+          score -= Math.min(20, Math.abs(candidate.duration - track.duration) / 2);
+        }
+        if (!best || score > best.score) best = { track: candidate, score };
+      }
+
+      if (best && best.score >= 55) return best.track;
+    } catch (e) {
+      console.warn('Не удалось обновить метаданные SoundCloud трека:', e);
+    }
+    return null;
+  };
+
+  const announceFallbackSource = (original: Track, fallback: Track) => {
+    // Тост только для текущего трека: preload следующего не должен шуметь.
+    if (get().currentTrack?.id !== original.id) return;
+    try {
+      pushToast(
+        `${translate(detectLanguage(), 'player.switchedSource')}: ${fallback.artist} — ${fallback.title}`,
+        { tone: 'info', icon: 'sparkles', duration: 3600 }
+      );
+    } catch {
+      // тост — необязательная часть
+    }
+  };
+
+  const prepareStreamForTrack = async (track: Track): Promise<string> => {
+    const streamUrl = track.stream_url ?? '';
+    if (isYouTubeTrack(track)) {
+      const videoId = streamUrl || track.id.replace(/^yt_/, '');
+      try {
+        return await prepareYouTubeStream(track.id, videoId, track.duration);
+      } catch (error) {
+        const fallback = await findSoundCloudFallback(track);
+        if (fallback) {
+          announceFallbackSource(track, fallback);
+          return prepareSoundCloudStream(fallback.id, fallback.stream_url ?? '');
+        }
+        throw error;
+      }
+    }
+    if (isYandexTrack(track)) {
+      const yandexId = streamUrl || track.id.replace(/^ym_/, '');
+      try {
+        return await prepareYandexStream(
+          yandexId,
+          useSourceStore.getState().ymToken || undefined,
+          track.duration
+        );
+      } catch (error) {
+        const fallback = await findSoundCloudFallback(track);
+        if (fallback) {
+          announceFallbackSource(track, fallback);
+          return prepareSoundCloudStream(fallback.id, fallback.stream_url ?? '');
+        }
+        throw error;
+      }
+    }
+    try {
+      return await prepareSoundCloudStream(track.id, streamUrl);
+    } catch (error) {
+      // У сохранённых/старых треков (из избранного, истории, очереди) transcoding URL мог устареть.
+      const refreshed = await refreshSoundCloudTrack(track);
+      if (refreshed?.stream_url) {
+        return await prepareSoundCloudStream(refreshed.id, refreshed.stream_url);
+      }
+      throw error;
+    }
+  };
+
+  const fetchWaveTracks = async (
+    seedId: string | null,
+    fallback: string | null,
+    excludeIds: string[]
+  ): Promise<Track[]> => {
+    const source = useSourceStore.getState().source;
+    const ymToken = useSourceStore.getState().ymToken || undefined;
+    const exclude = new Set(excludeIds);
+    const freshOnly = (tracks: Track[]) => tracks.filter((t) => !exclude.has(t.id));
+
+    if (source === 'soundcloud') {
+      return getWaveTracksApi(seedId, fallback, excludeIds);
+    }
+
+    if (source === 'youtube') {
+      if (fallback) {
+        try {
+          const yt = await searchYtMusic(fallback);
+          const fresh = freshOnly(yt).slice(0, 20);
+          if (fresh.length > 0) return fresh;
+        } catch (e) {
+          console.warn('YouTube Music волна недоступна, используем SoundCloud:', e);
+        }
+      }
+      return freshOnly(await getWaveTracksApi(seedId, fallback, excludeIds));
+    }
+
+    if (source === 'yandex') {
+      if (fallback) {
+        try {
+          const ym = await searchYandexMusic(fallback, ymToken);
+          const fresh = freshOnly(ym).slice(0, 20);
+          if (fresh.length > 0) return fresh;
+        } catch (e) {
+          console.warn('Яндекс Музыка волна недоступна, используем SoundCloud:', e);
+        }
+      }
+      return freshOnly(await getWaveTracksApi(seedId, fallback, excludeIds));
+    }
+
+    const results = await Promise.allSettled([
+      getWaveTracksApi(seedId, fallback, excludeIds),
+      fallback ? searchYtMusic(fallback) : Promise.resolve([] as Track[]),
+      fallback ? searchYandexMusic(fallback, ymToken) : Promise.resolve([] as Track[]),
+    ]);
+    const sc = results[0].status === 'fulfilled' ? freshOnly(results[0].value) : [];
+    const yt = results[1].status === 'fulfilled' ? freshOnly(results[1].value).slice(0, 20) : [];
+    const ym = results[2].status === 'fulfilled' ? freshOnly(results[2].value).slice(0, 20) : [];
+    if (
+      results[0].status === 'rejected' &&
+      results[1].status === 'rejected' &&
+      results[2].status === 'rejected'
+    ) {
+      throw results[0].reason;
+    }
+    return interleaveManyTracks([sc, yt, ym]);
+  };
+
   const preloadNextTrack = () => {
     clearPreloadTimer();
     const expectedReqId = playRequestId;
@@ -435,29 +763,34 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       if (expectedReqId !== playRequestId) return;
 
       const { queue, currentTrack, shuffle, unavailableTracks, isLoadingStream } = get();
-      if (isLoadingStream || !currentTrack || queue.length <= 1 || shuffle) return;
+      if (isLoadingStream || !currentTrack || queue.length <= 1) return;
 
-      const idx = queue.findIndex((t) => t.id === currentTrack.id);
-      if (idx === -1 || idx + 1 >= queue.length) return;
+      const isPreloadable = (t: Track) =>
+        !t.file_path &&
+        Boolean(t.stream_url) &&
+        !unavailableTracks.includes(t.id) &&
+        !preloadingIds.has(t.id);
 
-      const next = queue[idx + 1];
-      if (
-        !next ||
-        next.file_path ||
-        !next.stream_url ||
-        unavailableTracks.includes(next.id) ||
-        preloadingIds.has(next.id)
-      ) {
-        return;
+      let next: Track | undefined;
+      if (shuffle) {
+        const pool = queue.filter((t) => t.id !== currentTrack.id && isPreloadable(t));
+        if (pool.length === 0) return;
+        next = pool[Math.floor(Math.random() * pool.length)];
+      } else {
+        const idx = queue.findIndex((t) => t.id === currentTrack.id);
+        if (idx === -1 || idx + 1 >= queue.length) return;
+        next = queue[idx + 1];
+        if (!next || !isPreloadable(next)) return;
       }
 
+      if (!next || !next.stream_url) return;
       preloadingIds.add(next.id);
-      prepareSoundCloudStream(next.id, next.stream_url)
+      prepareStreamForTrack(next)
         .catch(() => { })
         .finally(() => {
           preloadingIds.delete(next.id);
         });
-    }, 600);
+    }, 400);
   };
 
   const buildWaveParams = (seedTrack?: Track | null, includeCurrentQueueInExclude = true) => {
@@ -465,12 +798,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     const anchor =
       seedTrack ??
       currentTrack ??
-      history.find((h) => h.track.source === 'soundcloud')?.track ??
+      history.find(
+        (h) =>
+          h.track.source === 'soundcloud' ||
+          h.track.source === 'youtube' ||
+          h.track.source === 'yandex'
+      )?.track ??
       history[0]?.track ??
       null;
 
     const seedId = anchor?.source === 'soundcloud' ? anchor.id : null;
-    const fallback = anchor ? `${anchor.artist} ${anchor.genre || ''}`.trim() : null;
+    const fallback = anchor
+      ? `${anchor.artist} ${anchor.genre || (anchor.source === 'youtube' ? 'official audio' : '')}`.trim()
+      : null;
 
     const excludeIds = Array.from(
       new Set([
@@ -521,7 +861,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       set({ isWaveLoading: true });
       try {
         const { seedId, fallback, excludeIds } = buildWaveParams(currentTrack, true);
-        const more = await getWaveTracksApi(seedId, fallback, excludeIds);
+        const more = await fetchWaveTracks(seedId, fallback, excludeIds);
         if (reqIdAtStart !== playRequestId) return;
 
         if (more.length > 0) {
@@ -546,6 +886,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
   return {
     currentTrack: initialSession?.currentTrack ?? null,
     queue: initialSession?.queue ?? [],
+    queueLabel: null,
     playedIds: [],
     skippedIds: [],
     unavailableTracks: [],
@@ -560,8 +901,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     volume: initialSession?.volume ?? 0.8,
     shuffle: initialSession?.shuffle ?? false,
     repeat: initialSession?.repeat ?? false,
+    playbackRate: initialSession?.playbackRate ?? 1,
+    sleepTimerEndsAt: null,
+    bufferedPercent: 0,
 
-    playTrack: async (track, newQueue, enableWave, initialSeekTime) => {
+    playTrack: async (track, newQueue, enableWave, initialSeekTime, sourceLabel) => {
       clearPreloadTimer();
       pendingResumeSeekTime = null;
 
@@ -569,18 +913,23 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         const ensuredQueue = newQueue.some((t) => t.id === track.id)
           ? newQueue
           : [track, ...newQueue];
-        set({ queue: ensuredQueue });
+        set({ queue: ensuredQueue, queueLabel: sourceLabel ?? null });
       } else if (!get().queue.some((t) => t.id === track.id)) {
-        set({ queue: [track] });
+        set({ queue: [track], queueLabel: sourceLabel ?? null });
+      } else if (sourceLabel !== undefined) {
+        set({ queueLabel: sourceLabel });
       }
 
       if (typeof enableWave === 'boolean') {
         set({ waveMode: enableWave });
+      } else if (newQueue) {
+        // Ручной запуск трека из списка/очереди не должен оставлять режим волны включённым.
+        set({ waveMode: false });
       }
 
       if (get().unavailableTracks.includes(track.id)) {
         set({ currentTrack: track, isPlaying: false, isLoadingStream: false });
-        syncMediaSession(track, false);
+        syncMediaState(track, false);
         persistNow();
         if (consecutiveSkips < MAX_CONSECUTIVE_SKIPS) {
           consecutiveSkips++;
@@ -620,11 +969,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           isPlaying: false,
           currentTime: startOffset,
           duration: track.duration || 0,
+          bufferedPercent: 0,
           playedIds: s.playedIds.includes(track.id) ? s.playedIds : [...s.playedIds, track.id],
           history: nextHistory,
         };
       });
-      syncMediaSession(track, false);
+      syncMediaState(track, false);
       persistNow();
 
       recordPlaySeed(track.id).catch(() => { });
@@ -634,7 +984,24 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         if (track.file_path) {
           src = getPlayableLocalSrc(track.file_path);
         } else if (track.stream_url) {
-          src = await prepareSoundCloudStream(track.id, track.stream_url);
+          // Одна повторная попытка для нестабильных сетей: prepareSoundCloudStream
+          // сам кэширует результат, поэтому повтор не качает файл заново.
+          let lastErr: unknown = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            if (currentReqId !== playRequestId) return;
+            try {
+              src = await prepareStreamForTrack(track);
+              lastErr = null;
+              break;
+            } catch (err) {
+              lastErr = err;
+              if (currentReqId !== playRequestId) return;
+              if (attempt === 0) {
+                await new Promise((resolve) => window.setTimeout(resolve, 500));
+              }
+            }
+          }
+          if (lastErr) throw lastErr;
         }
 
         if (currentReqId !== playRequestId) return;
@@ -655,6 +1022,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           });
         } else {
           audio.src = src;
+          // Гарантируем перезагрузку медиа с новым src.
+          audio.load();
         }
 
         if (currentReqId !== playRequestId) return;
@@ -663,7 +1032,40 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           audio.currentTime = startOffset;
         }
 
-        await audio.play();
+        audio.playbackRate = get().playbackRate;
+        try {
+          await audio.play();
+        } catch (playErr: any) {
+          // Если сохранённый/кэшированный файл битый или устаревший (частый случай для избранного SC),
+          // пробуем один раз обновить stream URL и перекачать принудительно.
+          const isUnsupported =
+            playErr?.name === 'NotSupportedError' ||
+            String(playErr?.message || '').includes('supported source');
+          const canRefresh =
+            !track.file_path &&
+            !!track.stream_url &&
+            track.source === 'soundcloud' &&
+            currentReqId === playRequestId;
+          if (!isUnsupported || !canRefresh) throw playErr;
+
+          const refreshed = await refreshSoundCloudTrack(track);
+          if (!refreshed?.stream_url || currentReqId !== playRequestId) throw playErr;
+
+          const freshSrc = await prepareSoundCloudStream(refreshed.id, refreshed.stream_url, true);
+          if (currentReqId !== playRequestId) return;
+
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
+          destroyHls();
+          audio.src = freshSrc;
+          audio.load();
+          if (startOffset > 0) {
+            audio.currentTime = startOffset;
+          }
+          audio.playbackRate = get().playbackRate;
+          await audio.play();
+        }
         if (currentReqId !== playRequestId) {
           audio.pause();
           return;
@@ -674,7 +1076,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         lastAudioTickTime = startOffset;
         useProfileStore.getState().recordTrackStarted();
         set({ isPlaying: true, isLoadingStream: false });
-        syncMediaSession(track, true);
+        syncMediaState(track, true);
         persistNow();
 
         refillSmartCacheQueueIfNeeded(track);
@@ -691,8 +1093,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           unavailableTracks: updatedUnavailable,
           isPlaying: false,
           isLoadingStream: false,
+          bufferedPercent: 0,
         });
-        syncMediaSession(track, false);
+        syncMediaState(track, false);
 
         const { queue, waveMode } = get();
         const hasMoreAvailable =
@@ -729,9 +1132,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           seedTrack && seedTrack.id !== activeCurrent.id
             ? [activeCurrent, seedTrack]
             : [activeCurrent];
-        set({ queue: base, waveMode: true, isWaveLoading: true });
+        set({ queue: base, waveMode: true, isWaveLoading: true, queueLabel: null });
       } else {
-        set({ waveMode: true, isWaveLoading: true });
+        set({ waveMode: true, isWaveLoading: true, queueLabel: null });
       }
 
       if (!keepCurrentPlaying) {
@@ -739,12 +1142,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         destroyHls();
         set({ isPlaying: false });
       }
-      syncMediaSession(get().currentTrack, keepCurrentPlaying);
+      syncMediaState(get().currentTrack, keepCurrentPlaying);
       persistNow();
 
       try {
         const { seedId, fallback, excludeIds } = buildWaveParams(anchor, false);
-        const tracks = await getWaveTracksApi(seedId, fallback, excludeIds);
+        const tracks = await fetchWaveTracks(seedId, fallback, excludeIds);
         if (reqId !== playRequestId) return;
 
         set({ isWaveLoading: false });
@@ -767,6 +1170,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           set({
             queue: mergedQueue,
             waveMode: true,
+            queueLabel: null,
           });
           persistNow();
           preloadNextTrack();
@@ -778,6 +1182,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         console.error('Ошибка запуска Моей волны:', e);
         set({ isWaveLoading: false });
       }
+    },
+
+    retryTrack: async (track, queue) => {
+      consecutiveSkips = 0;
+      set((s) => ({
+        unavailableTracks: s.unavailableTracks.filter((id) => id !== track.id),
+      }));
+      await get().playTrack(track, queue);
     },
 
     playNextInQueue: (track) => {
@@ -808,10 +1220,69 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       }
     },
 
+    removeFromQueue: (trackId) => {
+      const { queue, currentTrack } = get();
+      if (currentTrack?.id === trackId) return;
+      const next = queue.filter((t) => t.id !== trackId);
+      if (next.length === queue.length) return;
+      set({ queue: next });
+      persistNow();
+    },
+
+    moveInQueue: (trackId, delta) => {
+      const { queue, currentTrack } = get();
+      const idx = queue.findIndex((t) => t.id === trackId);
+      if (idx < 0) return;
+      const currentIdx = currentTrack ? queue.findIndex((t) => t.id === currentTrack.id) : -1;
+      const min = currentIdx >= 0 ? currentIdx + 1 : 0;
+      const target = Math.max(min, Math.min(queue.length - 1, idx + delta));
+      if (target === idx) return;
+      const next = [...queue];
+      const [item] = next.splice(idx, 1);
+      next.splice(target, 0, item);
+      set({ queue: next });
+      persistNow();
+      preloadNextTrack();
+    },
+
+    reorderQueue: (fromId, toId) => {
+      if (fromId === toId) return;
+      const { queue, currentTrack } = get();
+      const from = queue.findIndex((t) => t.id === fromId);
+      const to = queue.findIndex((t) => t.id === toId);
+      if (from < 0 || to < 0) return;
+      const currentIdx = currentTrack ? queue.findIndex((t) => t.id === currentTrack.id) : -1;
+      if (from <= currentIdx || to <= currentIdx) return;
+
+      const item = queue[from];
+      const next = queue.filter((t) => t.id !== fromId);
+      let insertAt = next.findIndex((t) => t.id === toId);
+      if (insertAt < 0) {
+        insertAt = next.length;
+      } else if (from < to) {
+        // при движении вниз ставим трек после цели, а не перед ней
+        insertAt += 1;
+      }
+      next.splice(insertAt, 0, item);
+      set({ queue: next });
+      persistNow();
+      preloadNextTrack();
+    },
+
+    clearQueue: () => {
+      const { currentTrack } = get();
+      set({ queue: currentTrack ? [currentTrack] : [] });
+      persistNow();
+    },
+
     togglePlay: () => {
       const { currentTrack, unavailableTracks, isLoadingStream } = get();
       if (!currentTrack || isLoadingStream) return;
-      if (unavailableTracks.includes(currentTrack.id)) return;
+      if (unavailableTracks.includes(currentTrack.id)) {
+        // Повторное нажатие на заблокированный трек пробует загрузить его заново.
+        void get().retryTrack(currentTrack);
+        return;
+      }
 
       consecutiveSkips = 0;
 
@@ -825,12 +1296,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       if (!audio.paused) {
         audio.pause();
         set({ isPlaying: false });
-        syncMediaSession(currentTrack, false);
+        syncMediaState(currentTrack, false);
         persistNow();
       } else {
         audio.play().catch(() => { });
         set({ isPlaying: true });
-        syncMediaSession(currentTrack, true);
+        syncMediaState(currentTrack, true);
       }
     },
 
@@ -855,7 +1326,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       audio.pause();
       destroyHls();
       set({ isLoadingStream: false, isPlaying: false });
-      syncMediaSession(currentTrack, false);
+      syncMediaState(currentTrack, false);
 
       if (wasSkippedEarly) {
         set((s) => ({
@@ -939,6 +1410,33 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       persistNow();
     },
 
+    setPlaybackRate: (rate) => {
+      const clamped = clampPlaybackRate(rate);
+      audio.playbackRate = clamped;
+      set({ playbackRate: clamped });
+      persistNow();
+    },
+
+    setSleepTimer: (minutes) => {
+      if (sleepTimerHandle !== null) {
+        window.clearTimeout(sleepTimerHandle);
+        sleepTimerHandle = null;
+      }
+      if (!minutes || minutes <= 0) {
+        set({ sleepTimerEndsAt: null });
+        return;
+      }
+      sleepTimerHandle = window.setTimeout(() => {
+        sleepTimerHandle = null;
+        const { currentTrack } = get();
+        audio.pause();
+        set({ isPlaying: false, sleepTimerEndsAt: null });
+        if (currentTrack) syncMediaState(currentTrack, false);
+        persistNow();
+      }, minutes * 60_000);
+      set({ sleepTimerEndsAt: Date.now() + minutes * 60_000 });
+    },
+
     toggleShuffle: () => {
       set((s) => ({ shuffle: !s.shuffle }));
       persistNow();
@@ -962,3 +1460,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
   };
 });
+
+/** Аудио-элемент движка — нужен эквалайзеру и анализатору спектра. */
+export function getPlayerAudioElement(): HTMLAudioElement {
+  return audio;
+}
+
+// Восстанавливаем медиа-сессию сохранённого трека только после создания стора:
+// внутри инициализатора get() ещё недоступен.
+if (initialSession?.currentTrack) {
+  const restoredTrack = initialSession.currentTrack;
+  syncMediaSession(restoredTrack, false);
+}

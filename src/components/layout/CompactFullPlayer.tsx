@@ -12,13 +12,13 @@ import {
   Waves,
   Music,
   Loader2,
-  Lock,
+  RotateCw,
   Maximize2,
-} from 'lucide-react';
+} from '../ui/onyx-icons';
 import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
 import { usePlayerStore } from '../../store/usePlayerStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
-import { THEME_PRESETS, useThemeStore } from '../../store/useThemeStore';
+import { useT } from '../../i18n';
 
 function formatTime(sec: number) {
   if (!sec || isNaN(sec)) return '0:00';
@@ -28,6 +28,7 @@ function formatTime(sec: number) {
 }
 
 export function CompactFullPlayer() {
+  const t = useT();
   const [isCompactWindow, setIsCompactWindow] = useState(
     () => window.innerWidth <= 760 || window.innerHeight <= 600
   );
@@ -51,10 +52,10 @@ export function CompactFullPlayer() {
     toggleRepeat,
     startMyWave,
     unavailableTracks,
+    retryTrack,
   } = usePlayerStore();
 
   const { favorites, toggleFavorite } = useLibraryStore();
-  const { activeTheme, customPalette } = useThemeStore();
 
   useEffect(() => {
     const onResize = () => {
@@ -65,11 +66,6 @@ export function CompactFullPlayer() {
   }, []);
 
   if (!isCompactWindow) return null;
-
-  const palette =
-    activeTheme === 'custom'
-      ? customPalette
-      : THEME_PRESETS.find((t) => t.id === activeTheme)?.palette ?? THEME_PRESETS[0].palette;
 
   const isUnavailable = currentTrack ? unavailableTracks.includes(currentTrack.id) : false;
   const isFav = currentTrack ? favorites.includes(currentTrack.id) : false;
@@ -87,107 +83,75 @@ export function CompactFullPlayer() {
   };
 
   return (
-    <div className="fixed inset-x-0 top-9 bottom-0 z-40 bg-[#09080f] flex flex-col justify-between p-5 overflow-hidden select-none">
-      {/* Заблюренный фон от обложки трека */}
+    <div className="compact-player">
       {currentTrack?.artwork_url && (
-        <img
-          src={currentTrack.artwork_url}
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-30 pointer-events-none"
-        />
+        <img src={currentTrack.artwork_url} alt="" className="compact-player-bg" />
       )}
-      <div
-        style={{
-          background: `radial-gradient(circle at 50% 25%, ${palette.accent}33, rgba(9, 8, 15, 0.92) 72%)`,
-        }}
-        className="absolute inset-0 pointer-events-none"
-      />
+      <div className="compact-player-glow" />
 
-      {/* Верхняя панель мини-плеера */}
-      <div className="relative z-10 flex items-center justify-between">
+      <div data-tauri-drag-region className="compact-player-top">
         <button
           type="button"
           onClick={() => void startMyWave(currentTrack || undefined)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition ${
-            waveMode
-              ? 'border-purple-400/50 bg-purple-500/20 text-purple-200'
-              : 'border-white/10 bg-white/[0.05] text-zinc-300 hover:text-white'
-          }`}
+          className={`compact-player-pill ${waveMode ? 'is-active' : ''}`}
         >
           <Waves className="w-3.5 h-3.5" />
-          <span>Искра</span>
+          <span>{t('nav.wave')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => void handleExpandWindow()}
-          title="Развернуть в полный режим"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-medium text-zinc-300 hover:text-white transition"
+          title={t('compact.expandTitle')}
+          className="compact-player-expand"
         >
           <Maximize2 className="w-3.5 h-3.5" />
-          <span>Полный режим</span>
+          <span>{t('compact.expand')}</span>
         </button>
       </div>
 
-      {/* Центр: крупная обложка + название + лайк */}
-      <div className="relative z-10 flex flex-col items-center text-center my-auto gap-3.5 px-2 min-h-0">
-        <div className="w-36 h-36 sm:w-44 sm:h-44 max-h-[34vh] aspect-square rounded-3xl overflow-hidden border border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.65)] bg-white/[0.04] shrink">
+      <div className="compact-player-center">
+        <div className="compact-player-art">
           {currentTrack?.artwork_url ? (
             <img
               src={currentTrack.artwork_url}
               alt={currentTrack.title}
-              className={`w-full h-full object-cover ${isUnavailable ? 'opacity-50 grayscale' : ''}`}
+              className={isUnavailable ? 'is-unavailable' : ''}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-zinc-500">
-              <Music className="w-12 h-12" />
-            </div>
+            <Music className="w-12 h-12" />
           )}
         </div>
 
-        <div className="w-full max-w-xs space-y-1">
-          <div className="flex items-center justify-center gap-2">
-            <h2 className="text-base sm:text-lg font-extrabold text-white truncate">
-              {currentTrack ? currentTrack.title : 'Ничего не играет'}
+        <div className="compact-player-meta">
+          <div className="compact-player-title-row">
+            <h2 className="compact-player-title">
+              {currentTrack ? currentTrack.title : t('player.nothingPlaying')}
             </h2>
             {currentTrack && (
               <button
                 type="button"
                 onClick={() => void toggleFavorite(currentTrack.id, currentTrack)}
-                className={`p-1 rounded-lg transition shrink-0 ${
-                  isFav ? 'text-pink-400' : 'text-zinc-400 hover:text-white'
-                }`}
+                aria-label={isFav ? t('player.unfavorite') : t('player.favorite')}
+                className={`compact-player-fav ${isFav ? 'is-active' : ''}`}
               >
                 <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
               </button>
             )}
           </div>
-          <p className="text-xs text-zinc-400 truncate">
-            {currentTrack ? currentTrack.artist : 'Запусти трек или «Искру»'}
+          <p className="compact-player-artist">
+            {currentTrack ? currentTrack.artist : t('player.startTrack')}
           </p>
         </div>
       </div>
 
-      {/* Низ: прогресс-бар + крупные кнопки + громкость */}
-      <div className="relative z-10 w-full max-w-sm mx-auto space-y-3">
-        <div className="space-y-1">
-          <div className="relative w-full h-4 flex items-center group">
-            <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
-              <div
-                style={{
-                  width: `${progressPct}%`,
-                  background: `linear-gradient(90deg, ${palette.accent}, ${palette.accentSecondary})`,
-                }}
-                className="h-full rounded-full"
-              />
+      <div className="compact-player-controls">
+        <div className="compact-player-progress-wrap">
+          <div className="compact-player-bar">
+            <div className="compact-player-bar-rail">
+              <div className="compact-player-bar-fill" style={{ width: `${progressPct}%` }} />
             </div>
-            <div
-              style={{
-                left: `calc(${progressPct}% - 6px)`,
-                boxShadow: `0 0 10px ${palette.accentSecondary}`,
-              }}
-              className="w-3 h-3 rounded-full bg-white absolute pointer-events-none"
-            />
+            <div className="compact-player-bar-thumb" style={{ left: `calc(${progressPct}% - 6px)` }} />
             <input
               type="range"
               min={0}
@@ -195,22 +159,22 @@ export function CompactFullPlayer() {
               value={currentTime}
               onChange={(e) => seek(Number(e.target.value))}
               disabled={!currentTrack || isUnavailable}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              className="compact-player-range"
+              aria-label={t('player.position')}
             />
           </div>
-          <div className="flex justify-between text-[11px] font-mono text-zinc-400">
+          <div className="compact-player-times">
             <span>{formatTime(currentTime)}</span>
             <span>{formatTime(duration)}</span>
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-5">
+        <div className="compact-player-transport">
           <button
             type="button"
             onClick={toggleShuffle}
-            className={`p-2 rounded-xl transition ${
-              shuffle ? 'text-purple-300 bg-purple-500/15' : 'text-zinc-400 hover:text-white'
-            }`}
+            className={`compact-player-toggle ${shuffle ? 'is-active' : ''}`}
+            aria-label={t('player.shuffle')}
           >
             <Shuffle className="w-4 h-4" />
           </button>
@@ -218,22 +182,29 @@ export function CompactFullPlayer() {
           <button
             type="button"
             onClick={prevTrack}
-            className="p-2 text-zinc-200 hover:text-white transition active:scale-95"
+            className="compact-player-skip"
+            aria-label={t('player.prev')}
           >
             <SkipBack className="w-5 h-5 fill-current" />
           </button>
 
           <button
             type="button"
-            onClick={togglePlay}
-            disabled={!currentTrack || isLoadingStream || isUnavailable}
-            style={{ boxShadow: `0 0 28px ${palette.accent}77` }}
-            className="w-12 h-12 rounded-full bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center border border-white/25 transition hover:scale-105 active:scale-95 disabled:opacity-40"
+            onClick={() => {
+              if (isUnavailable && currentTrack) {
+                void retryTrack(currentTrack);
+              } else {
+                togglePlay();
+              }
+            }}
+            disabled={!currentTrack || isLoadingStream}
+            className="compact-player-play"
+            aria-label={isPlaying ? t('player.pause') : t('player.play')}
           >
             {isLoadingStream ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : isUnavailable ? (
-              <Lock className="w-5 h-5" />
+              <RotateCw className="w-5 h-5" />
             ) : isPlaying ? (
               <Pause className="w-5 h-5 fill-current" />
             ) : (
@@ -244,7 +215,8 @@ export function CompactFullPlayer() {
           <button
             type="button"
             onClick={nextTrack}
-            className="p-2 text-zinc-200 hover:text-white transition active:scale-95"
+            className="compact-player-skip"
+            aria-label={t('player.next')}
           >
             <SkipForward className="w-5 h-5 fill-current" />
           </button>
@@ -252,36 +224,30 @@ export function CompactFullPlayer() {
           <button
             type="button"
             onClick={toggleRepeat}
-            className={`p-2 rounded-xl transition ${
-              repeat ? 'text-purple-300 bg-purple-500/15' : 'text-zinc-400 hover:text-white'
-            }`}
+            className={`compact-player-toggle ${repeat ? 'is-active' : ''}`}
+            aria-label={t('player.repeat')}
           >
             <Repeat className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center justify-center gap-2.5 pt-0.5">
+        <div className="compact-player-volume">
           <button
             type="button"
             onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
-            className="text-zinc-400 hover:text-white transition"
+            className="compact-player-volume-btn"
+            aria-label={t('player.volume')}
           >
             {volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
 
-          <div className="relative w-32 h-4 flex items-center">
-            <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
-              <div
-                style={{
-                  width: `${volumePct}%`,
-                  background: `linear-gradient(90deg, ${palette.accent}, ${palette.accentSecondary})`,
-                }}
-                className="h-full rounded-full"
-              />
+          <div className="compact-player-bar compact-player-bar--volume">
+            <div className="compact-player-bar-rail">
+              <div className="compact-player-bar-fill" style={{ width: `${volumePct}%` }} />
             </div>
             <div
+              className="compact-player-bar-thumb compact-player-bar-thumb--small"
               style={{ left: `calc(${volumePct}% - 5px)` }}
-              className="w-2.5 h-2.5 rounded-full bg-white absolute pointer-events-none"
             />
             <input
               type="range"
@@ -290,7 +256,8 @@ export function CompactFullPlayer() {
               step={0.01}
               value={volume}
               onChange={(e) => setVolume(Number(e.target.value))}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              className="compact-player-range"
+              aria-label={t('player.volume')}
             />
           </div>
         </div>

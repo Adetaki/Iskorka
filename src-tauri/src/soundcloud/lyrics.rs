@@ -644,7 +644,9 @@ pub async fn fetch_genius_lyrics(
     let cache_dir = storage::get_base_dir().join("lyrics_cache");
     let _ = fs::create_dir_all(&cache_dir);
     let q_hash = compute_query_hash(artist, title, duration_sec);
-    let cache_file = cache_dir.join(format!("{}_{:x}_v10.lrc", track_id, q_hash));
+    // track_id приходит из интерфейса: не позволяем выйти за пределы кэша.
+    let safe_track_id = crate::security::sanitize_component(track_id);
+    let cache_file = cache_dir.join(format!("{}_{:x}_v10.lrc", safe_track_id, q_hash));
 
     if let Ok(cached) = fs::read_to_string(&cache_file) {
         if !cached.trim().is_empty() && !is_spam_or_junk_lyrics(&cached) {

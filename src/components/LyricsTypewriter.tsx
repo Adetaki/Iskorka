@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles, X, AlignLeft, Minus, Plus } from 'lucide-react';
+import { Sparkles, X, AlignLeft, Minus, Plus } from './ui/onyx-icons';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { THEME_PRESETS, useThemeStore } from '../store/useThemeStore';
 import { fetchTrackLyrics } from '../lib/tauri';
+import { useT } from '../i18n';
 
 interface LyricsTypewriterProps {
   onClose?: () => void;
@@ -41,6 +42,7 @@ function isSectionHeader(line: string): boolean {
 }
 
 export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) => {
+  const t = useT();
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const storeTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
@@ -127,7 +129,7 @@ export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) =
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(typeof err === 'string' ? err : 'Текст не найден');
+          setError(typeof err === 'string' ? err : t('lyrics.notFound'));
           setLoading(false);
         }
       });
@@ -294,7 +296,7 @@ export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) =
         <div className="flex items-center gap-2 min-w-0">
           <Sparkles style={{ color: lyricsColor }} className="w-3.5 h-3.5 shrink-0" />
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 truncate">
-            Текст трека
+            {t('lyrics.title')}
           </span>
           <span
             style={
@@ -310,7 +312,7 @@ export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) =
               isUserReading ? 'bg-white/[0.06] text-zinc-200 border-white/15' : ''
             }`}
           >
-            {isUserReading ? 'Обзор' : syncedLines ? 'Live Sync' : 'Поток'}
+            {isUserReading ? t('lyrics.overview') : syncedLines ? 'Live Sync' : t('lyrics.stream')}
           </span>
         </div>
 
@@ -320,7 +322,7 @@ export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) =
               <button
                 onClick={() => setTimeOffset((o) => Number((o - 1).toFixed(1)))}
                 className="p-1 text-zinc-400 hover:text-white transition"
-                title="Текст спешит — сдвинуть назад (-1с)"
+                title={t('lyrics.speedHint')}
               >
                 <Minus className="w-3 h-3" />
               </button>
@@ -328,14 +330,14 @@ export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) =
                 onClick={() => setTimeOffset(0)}
                 style={{ color: timeOffset !== 0 ? lyricsColor : undefined }}
                 className="px-1.5 text-[10px] font-mono text-zinc-200 hover:opacity-80 transition"
-                title="Сбросить сдвиг тайминга"
+                title={t('lyrics.resetOffset')}
               >
                 {timeOffset === 0 ? '0s' : `${timeOffset > 0 ? '+' : ''}${timeOffset}s`}
               </button>
               <button
                 onClick={() => setTimeOffset((o) => Number((o + 1).toFixed(1)))}
                 className="p-1 text-zinc-400 hover:text-white transition"
-                title="Текст отстаёт — сдвинуть вперёд (+1с)"
+                title={t('lyrics.lagHint')}
               >
                 <Plus className="w-3 h-3" />
               </button>
@@ -346,7 +348,7 @@ export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) =
             <button
               onClick={() => setIsUserReading((v) => !v)}
               className="p-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-400 hover:text-white transition"
-              title={isUserReading ? 'Вернуть режим печати' : 'Показать весь текст'}
+              title={isUserReading ? t('lyrics.backToType') : t('lyrics.showAll')}
             >
               <AlignLeft className="w-3.5 h-3.5" />
             </button>
@@ -355,7 +357,7 @@ export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) =
             <button
               onClick={onClose}
               className="p-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-400 hover:text-white transition"
-              title="Закрыть"
+              title={t('common.close')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -391,7 +393,7 @@ export const LyricsTypewriter: React.FC<LyricsTypewriterProps> = ({ onClose }) =
               }}
               className="w-5 h-5 rounded-full border-2 animate-spin"
             />
-            <span className="text-xs tracking-wide">Ищем текст трека...</span>
+            <span className="text-xs tracking-wide">{t('lyrics.searching')}</span>
           </div>
         )}
 

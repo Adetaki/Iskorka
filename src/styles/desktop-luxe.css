@@ -1,0 +1,3319 @@
+/* ==========================================================================
+   ISKORKA · DESKTOP LUXE LAYER
+   Рефрактивное жидкое стекло, ониксовые плитки, dot-matrix HUD,
+   глянцевые монохромные карточки и редакционная типографика.
+   Загружается после App.css и переопределяет устаревшую «Cozy Cosmos» тему.
+   ========================================================================== */
+
+:root {
+  --onyx-ink: #07070a;
+  --onyx-surface: #0d0d12;
+  --onyx-elevated: #14141b;
+  --onyx-line: rgba(255, 255, 255, 0.085);
+  --onyx-line-strong: rgba(255, 255, 255, 0.16);
+  --onyx-hi: rgba(255, 255, 255, 0.85);
+  --onyx-mono: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --onyx-glass-radius: 22px;
+}
+
+/* ---------- Общая подложка приложения ---------- */
+
+.app-root {
+  background: var(--onyx-ink) !important;
+}
+
+.app-shell {
+  background:
+    radial-gradient(62% 48% at 86% -6%, rgba(var(--iskorka-accent-rgb), 0.2), transparent 64%),
+    radial-gradient(48% 42% at 6% 104%, rgba(var(--iskorka-accent-2-rgb), 0.13), transparent 66%),
+    linear-gradient(168deg, #0a0a10 0%, #07070a 48%, #050508 100%) !important;
+}
+
+.app-shell::before {
+  opacity: calc(var(--iskorka-aurora-opacity, 0.72) * 0.55) !important;
+  filter: blur(10px);
+}
+
+.app-shell::after {
+  opacity: 0.3 !important;
+}
+
+html[data-theme-mode='light'] .app-shell {
+  background:
+    radial-gradient(62% 48% at 86% -6%, rgba(var(--iskorka-accent-rgb), 0.16), transparent 64%),
+    linear-gradient(168deg, #f6f3fb 0%, #eeebf5 100%) !important;
+}
+
+/* Тонкие кастомные скроллбары */
+.app-main::-webkit-scrollbar,
+.side-nav::-webkit-scrollbar,
+.app-search-pop::-webkit-scrollbar,
+.desktop-content *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.app-main::-webkit-scrollbar-track,
+.desktop-content *::-webkit-scrollbar-track {
+  background: transparent;
+}
+.app-main::-webkit-scrollbar-thumb,
+.desktop-content *::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.app-main::-webkit-scrollbar-thumb:hover,
+.desktop-content *::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+  background-clip: padding-box;
+}
+
+.app-main {
+  padding: 16px 28px 30px !important;
+}
+
+.desktop-content {
+  max-width: 1440px !important;
+}
+
+/* Фокус — единый тонкий ореол */
+:where(.app-shell) :is(button, a, input, [tabindex]):focus-visible {
+  outline: 1.5px solid rgba(var(--iskorka-accent-2-rgb), 0.85) !important;
+  outline-offset: 2px !important;
+}
+
+/* ---------- Dot-matrix HUD утилиты ---------- */
+
+.hud-label {
+  font-family: var(--onyx-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--iskorka-text-soft, rgba(255, 255, 255, 0.72));
+  white-space: nowrap;
+}
+.hud-label--dim {
+  color: color-mix(in srgb, var(--iskorka-muted, #8a8aa0) 82%, transparent);
+}
+.hud-rule-line {
+  display: inline-block;
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--onyx-line-strong), transparent);
+  flex-shrink: 0;
+}
+.hud-dots {
+  flex: 1 1 auto;
+  height: 3px;
+  min-width: 18px;
+  border-radius: 1px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.34) 1px, transparent 1.2px);
+  background-size: 5px 3px;
+  background-repeat: repeat-x;
+  background-position: left center;
+  opacity: 0.8;
+}
+.hud-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--iskorka-accent-2, #c9b8ff);
+  box-shadow: 0 0 0 3px rgba(var(--iskorka-accent-rgb), 0.16);
+  flex-shrink: 0;
+}
+.onyx-dotmatrix {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.62) 1.1px, transparent 1.4px);
+  background-size: 6px 6px;
+  background-position: center;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+/* ---------- Mascot ---------- */
+
+.onyx-mascot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  line-height: 0;
+}
+.onyx-mascot img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 26px rgba(var(--iskorka-accent-rgb), 0.22));
+}
+.onyx-mascot--float img {
+  animation: onyx-mascot-float 7.5s ease-in-out infinite;
+}
+.onyx-mascot--glow::before {
+  content: '';
+  position: absolute;
+  inset: 12% 4% 2% 4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(var(--iskorka-accent-2-rgb), 0.42) 0%,
+    rgba(var(--iskorka-accent-rgb), 0.24) 40%,
+    transparent 72%
+  );
+  filter: blur(24px);
+  z-index: -1;
+}
+@keyframes onyx-mascot-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.4deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(0.5deg);
+  }
+}
+
+/* ---------- Жидкое стекло: базовая рефракционная кромка ---------- */
+
+.onyx-topbar,
+.onyx-player,
+.onyx-hero,
+.onyx-wave-card,
+.onyx-now-card,
+.onyx-icon-btn,
+.onyx-search-input,
+.onyx-sidebar .onyx-brand,
+.onyx-sidebar .onyx-nav-item {
+  position: relative;
+}
+
+/* Хроматическая преломляющая кромка (specular rim) */
+.onyx-hero::before,
+.onyx-wave-card::before,
+.onyx-now-card::before,
+.onyx-pop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.1) 22%,
+    rgba(var(--iskorka-accent-2-rgb), 0.46) 44%,
+    rgba(255, 255, 255, 0.05) 62%,
+    rgba(var(--iskorka-accent-rgb), 0.4) 82%,
+    rgba(255, 255, 255, 0.36) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.9;
+}
+
+/* ==========================================================================
+   SIDEBAR
+   ========================================================================== */
+
+.onyx-sidebar {
+  width: 232px !important;
+  padding: 16px 12px 12px !important;
+  gap: 10px !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.012) 30%, transparent 60%),
+    linear-gradient(180deg, rgba(13, 13, 19, 0.88), rgba(8, 8, 12, 0.92)) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.03),
+    18px 0 50px -34px rgba(0, 0, 0, 0.9) !important;
+  backdrop-filter: blur(26px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(160%) !important;
+}
+.onyx-sidebar.app-sidebar--compact {
+  width: 80px !important;
+  padding: 16px 10px 12px !important;
+}
+
+.onyx-sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--iskorka-accent-2-rgb), 0.42),
+    rgba(255, 255, 255, 0.06) 26%,
+    transparent 60%,
+    rgba(var(--iskorka-accent-rgb), 0.28)
+  );
+  pointer-events: none;
+}
+
+.onyx-brand {
+  height: 56px !important;
+  padding: 0 8px !important;
+  gap: 11px !important;
+  border-radius: 18px !important;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+.onyx-brand:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.07);
+}
+.onyx-brand-mark {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 42%, transparent 70%),
+    linear-gradient(160deg, #1c1c26 0%, #0c0c11 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -8px 14px -8px rgba(0, 0, 0, 0.8),
+    0 10px 22px -12px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(var(--iskorka-accent-rgb), 0.1);
+}
+.onyx-sidebar.app-sidebar--compact .onyx-brand-mark {
+  width: 42px;
+  height: 42px;
+}
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.onyx-sidebar .app-brand-name {
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1 !important;
+  color: var(--iskorka-text) !important;
+}
+.brand-kicker {
+  font-family: var(--onyx-mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--iskorka-muted) 88%, transparent);
+}
+
+.side-hud-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 6px;
+  font-family: var(--onyx-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--iskorka-muted) 78%, transparent);
+}
+
+.onyx-sidebar .side-nav {
+  padding-top: 2px;
+}
+.onyx-sidebar .onyx-nav-item {
+  height: 46px !important;
+  gap: 11px !important;
+  padding: 0 8px !important;
+  border-radius: 15px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: color-mix(in srgb, var(--iskorka-text-soft) 72%, var(--iskorka-muted)) !important;
+  font-weight: 560 !important;
+  transition:
+    background 170ms ease,
+    border-color 170ms ease,
+    color 170ms ease,
+    transform 170ms ease;
+}
+.onyx-sidebar.app-sidebar--compact .onyx-nav-item {
+  padding: 0 !important;
+  justify-content: center !important;
+}
+.onyx-sidebar .onyx-nav-item:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+  color: var(--iskorka-text) !important;
+}
+.nav-glyph {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: inherit;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.01) 46%, transparent),
+    linear-gradient(160deg, #181820 0%, #0b0b10 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 12px -8px rgba(0, 0, 0, 0.85);
+  transition:
+    border-color 170ms ease,
+    box-shadow 170ms ease,
+    background 170ms ease,
+    color 170ms ease;
+}
+.onyx-sidebar .onyx-nav-item:hover .nav-glyph {
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--iskorka-text);
+}
+
+.onyx-sidebar .app-nav-item--active,
+.onyx-sidebar .app-nav-item--active:hover {
+  color: var(--iskorka-text) !important;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 46%, transparent 100%),
+    linear-gradient(135deg, rgba(var(--iskorka-accent-rgb), 0.26), rgba(var(--iskorka-accent-2-rgb), 0.08)) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 10px 26px -18px rgba(var(--iskorka-accent-rgb), 0.9) !important;
+}
+.onyx-sidebar .app-nav-item--active .nav-glyph {
+  color: #fff;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.05) 44%, transparent 72%),
+    linear-gradient(150deg, color-mix(in srgb, var(--iskorka-accent) 76%, #14141c), color-mix(in srgb, var(--iskorka-accent) 34%, #0a0a10));
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -6px 10px -6px rgba(0, 0, 0, 0.55),
+    0 8px 18px -8px rgba(var(--iskorka-accent-rgb), 0.85),
+    0 0 0 1px rgba(var(--iskorka-accent-2-rgb), 0.22);
+}
+.nav-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nav-label {
+  font-size: 13px;
+  letter-spacing: -0.005em;
+}
+.nav-index {
+  font-family: var(--onyx-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: color-mix(in srgb, var(--iskorka-muted) 70%, transparent);
+  opacity: 0.7;
+}
+.app-nav-item--active .nav-index {
+  color: var(--iskorka-accent-2, #c9b8ff);
+  opacity: 1;
+}
+.nav-active-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--iskorka-accent-2, #c9b8ff);
+  box-shadow: 0 0 10px 1px rgba(var(--iskorka-accent-2-rgb), 0.8);
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+/* Нижний блок сайдбара */
+.onyx-sidebar .side-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 12px !important;
+}
+.onyx-now-card {
+  border-radius: 18px !important;
+  padding: 11px !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 36%, transparent 62%),
+    linear-gradient(180deg, rgba(22, 22, 30, 0.78), rgba(10, 10, 15, 0.86)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -10px 20px -16px rgba(0, 0, 0, 0.8),
+    0 18px 34px -22px rgba(0, 0, 0, 0.9) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+.now-hud-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.now-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+  margin-left: auto;
+}
+.now-eq i {
+  width: 2px;
+  border-radius: 2px;
+  background: var(--iskorka-accent-2, #c9b8ff);
+  opacity: 0.85;
+  animation: onyx-eq 1.1s ease-in-out infinite;
+}
+.now-eq i:nth-child(1) { height: 40%; animation-delay: -0.2s; }
+.now-eq i:nth-child(2) { height: 90%; animation-delay: -0.6s; }
+.now-eq i:nth-child(3) { height: 60%; animation-delay: -0.35s; }
+.now-eq i:nth-child(4) { height: 80%; animation-delay: -0.8s; }
+@keyframes onyx-eq {
+  0%, 100% { transform: scaleY(0.42); transform-origin: bottom; opacity: 0.55; }
+  50% { transform: scaleY(1); transform-origin: bottom; opacity: 1; }
+}
+.now-hud-code {
+  font-family: var(--onyx-mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--iskorka-muted) 78%, transparent);
+}
+.onyx-now-card .now-art {
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 10px 20px -12px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.now-progress {
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.now-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--iskorka-accent), var(--iskorka-accent-2, #fff));
+  box-shadow: 0 0 10px rgba(var(--iskorka-accent-rgb), 0.7);
+  transition: width 220ms linear;
+}
+.onyx-now-card .now-play-btn {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.06) 44%, transparent 72%),
+    linear-gradient(150deg, var(--iskorka-accent), color-mix(in srgb, var(--iskorka-accent) 55%, #0b0b12));
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 6px 14px -6px rgba(var(--iskorka-accent-rgb), 0.85);
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.onyx-now-card .now-play-btn:hover {
+  filter: brightness(1.1);
+  transform: scale(1.04);
+}
+
+.onyx-sidebar .side-status {
+  padding-top: 2px;
+}
+.side-status-pill {
+  height: 32px;
+  padding: 0 10px !important;
+  border-radius: 11px;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.08), transparent 55%),
+    rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: color-mix(in srgb, var(--iskorka-text-soft) 86%, var(--iskorka-muted));
+  font-family: var(--onyx-mono);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.status-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #6ee7a8;
+  box-shadow: 0 0 8px 1px rgba(110, 231, 168, 0.7);
+  animation: onyx-led 2.4s ease-in-out infinite;
+}
+@keyframes onyx-led {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.onyx-sidebar .side-collapse-btn {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--iskorka-muted);
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+.onyx-sidebar .side-collapse-btn:hover {
+  color: var(--iskorka-text);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* ==========================================================================
+   TOPBAR
+   ========================================================================== */
+
+.onyx-topbar {
+  height: 66px !important;
+  padding: 0 22px !important;
+  gap: 12px !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 78%),
+    linear-gradient(180deg, rgba(11, 11, 16, 0.72), rgba(8, 8, 12, 0.5)) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  box-shadow: 0 18px 40px -34px rgba(0, 0, 0, 0.9);
+}
+.onyx-topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--iskorka-accent-2-rgb), 0.32) 22%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(var(--iskorka-accent-rgb), 0.32) 78%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+.topbar-nav-cluster {
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.onyx-icon-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border-radius: 13px !important;
+  color: color-mix(in srgb, var(--iskorka-text-soft) 90%, var(--iskorka-muted)) !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 44%, transparent 70%),
+    linear-gradient(170deg, rgba(28, 28, 38, 0.86), rgba(11, 11, 16, 0.9)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -6px 10px -8px rgba(0, 0, 0, 0.7),
+    0 10px 20px -14px rgba(0, 0, 0, 0.95) !important;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+.topbar-nav-cluster .onyx-icon-btn {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.topbar-nav-cluster .onyx-icon-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+.onyx-icon-btn:hover:not(:disabled) {
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.26) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -6px 10px -8px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(var(--iskorka-accent-2-rgb), 0.16),
+    0 10px 24px -12px rgba(var(--iskorka-accent-rgb), 0.65) !important;
+}
+.onyx-icon-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+}
+
+.topbar-page-hud {
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 8px !important;
+}
+.topbar-page-name {
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--iskorka-text);
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.topbar-search {
+  max-width: 640px !important;
+}
+.onyx-search-input {
+  height: 42px !important;
+  border-radius: 999px !important;
+  padding-left: 44px !important;
+  padding-right: 64px !important;
+  font-size: 13px !important;
+  color: var(--iskorka-text) !important;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.02) 40%, transparent 64%),
+    linear-gradient(180deg, rgba(22, 22, 30, 0.72), rgba(10, 10, 15, 0.78)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -10px 18px -14px rgba(0, 0, 0, 0.7),
+    0 14px 30px -20px rgba(0, 0, 0, 0.9) !important;
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background 180ms ease;
+}
+.onyx-search-input::placeholder {
+  color: color-mix(in srgb, var(--iskorka-muted) 88%, transparent) !important;
+}
+.onyx-search-input:focus {
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.5) !important;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 40%, transparent 64%),
+    linear-gradient(180deg, rgba(24, 24, 33, 0.84), rgba(11, 11, 17, 0.86)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 0 3px rgba(var(--iskorka-accent-rgb), 0.14),
+    0 0 28px -8px rgba(var(--iskorka-accent-rgb), 0.5) !important;
+}
+.topbar-search-icon {
+  color: var(--iskorka-accent-2, #c9b8ff);
+  opacity: 0.85;
+  z-index: 1;
+}
+.topbar-kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-family: var(--onyx-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--iskorka-muted) 88%, transparent);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.onyx-pop {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 60%),
+    linear-gradient(180deg, rgba(20, 20, 28, 0.94), rgba(9, 9, 14, 0.96)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 34px 80px -28px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(var(--iskorka-accent-rgb), 0.08) !important;
+  backdrop-filter: blur(34px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(175%) !important;
+}
+
+.topbar-sys-chip {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.sys-led {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--iskorka-accent-2, #c9b8ff);
+  box-shadow: 0 0 8px 1px rgba(var(--iskorka-accent-2-rgb), 0.7);
+}
+
+/* ==========================================================================
+   PLAYER BAR
+   ========================================================================== */
+
+.onyx-player.iskorka-player {
+  min-height: 88px;
+  padding: 0 22px !important;
+  margin: 0 12px 12px !important;
+  width: calc(100% - 24px) !important;
+  border-radius: 24px !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.025) 34%, transparent 58%),
+    linear-gradient(180deg, rgba(20, 20, 28, 0.82), rgba(8, 8, 13, 0.9)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -18px 30px -24px rgba(0, 0, 0, 0.9),
+    0 28px 60px -28px rgba(0, 0, 0, 0.95),
+    0 0 44px -22px rgba(var(--iskorka-accent-rgb), 0.55) !important;
+  backdrop-filter: blur(30px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(175%) !important;
+  overflow: visible;
+}
+.onyx-player.iskorka-player::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.06) 16%,
+    rgba(var(--iskorka-accent-2-rgb), 0.42) 42%,
+    rgba(255, 255, 255, 0.04) 58%,
+    rgba(var(--iskorka-accent-rgb), 0.42) 82%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 5;
+}
+.onyx-player.iskorka-player::after {
+  display: none !important;
+}
+.player-edge-light {
+  position: absolute;
+  top: -1px;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7) 38%, rgba(var(--iskorka-accent-2-rgb), 0.8) 50%, rgba(255, 255, 255, 0.5) 64%, transparent);
+  filter: drop-shadow(0 0 8px rgba(var(--iskorka-accent-2-rgb), 0.65));
+  pointer-events: none;
+  z-index: 6;
+}
+.player-hud-rail {
+  position: absolute;
+  top: -17px;
+  left: 264px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 17px;
+  padding: 0 12px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, rgba(26, 26, 36, 0.92), rgba(13, 13, 19, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 0;
+  font-family: var(--onyx-mono);
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--iskorka-muted) 92%, transparent);
+  pointer-events: none;
+  z-index: 7;
+}
+.player-hud-rail .hud-dots {
+  width: 26px;
+  flex: 0 0 26px;
+}
+html[data-compact-sidebar='true'] .player-hud-rail {
+  left: 110px;
+}
+
+.onyx-player .player-art-wrap {
+  width: 50px !important;
+  height: 50px !important;
+  border-radius: 15px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 12px 24px -12px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(var(--iskorka-accent-rgb), 0.12);
+  background: #0d0d13 !important;
+}
+.onyx-player .player-title {
+  color: var(--iskorka-text) !important;
+  letter-spacing: -0.01em;
+}
+.onyx-player .player-artist {
+  color: color-mix(in srgb, var(--iskorka-muted) 92%, transparent) !important;
+}
+
+.onyx-player .player-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: color-mix(in srgb, var(--iskorka-text-soft) 82%, var(--iskorka-muted));
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.onyx-player .player-icon-btn:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.onyx-player .player-icon-btn.is-active {
+  color: var(--iskorka-accent-2, #c9b8ff);
+  background: rgba(var(--iskorka-accent-rgb), 0.16);
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 16px -4px rgba(var(--iskorka-accent-rgb), 0.7);
+}
+.onyx-player .player-icon-btn.is-fav {
+  color: #ff8fa8;
+  background: rgba(255, 143, 168, 0.1);
+  border-color: rgba(255, 143, 168, 0.24);
+}
+.onyx-player .player-skip-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--iskorka-text-soft) 88%, var(--iskorka-muted));
+  transition: color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+.onyx-player .player-skip-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+.onyx-player .player-skip-btn:active {
+  transform: scale(0.93);
+}
+.onyx-player .player-controls {
+  gap: 8px !important;
+}
+
+.onyx-player .app-play-btn {
+  position: relative;
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 999px !important;
+  color: #fff !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.08) 38%, transparent 64%),
+    linear-gradient(150deg, color-mix(in srgb, var(--iskorka-accent) 88%, #1c1c26), color-mix(in srgb, var(--iskorka-accent) 48%, #0b0b11)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -8px 14px -8px rgba(0, 0, 0, 0.55),
+    0 12px 26px -10px rgba(var(--iskorka-accent-rgb), 0.85),
+    0 0 0 1px rgba(var(--iskorka-accent-2-rgb), 0.24) !important;
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+.onyx-player .app-play-btn::after {
+  display: none !important;
+}
+.onyx-player .app-play-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: scale(1.05);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.7),
+    0 14px 32px -10px rgba(var(--iskorka-accent-rgb), 1),
+    0 0 0 1px rgba(255, 255, 255, 0.32) !important;
+}
+.onyx-player .app-play-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.onyx-player .player-progress-row {
+  gap: 10px;
+}
+.onyx-player .player-time {
+  font-family: var(--onyx-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--iskorka-muted) 92%, transparent);
+}
+.onyx-player .player-seek {
+  padding: 6px 0;
+}
+.onyx-player .player-seek-track {
+  height: 4px !important;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+.onyx-player .player-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--iskorka-accent), var(--iskorka-accent-2, #fff)) !important;
+  box-shadow: 0 0 12px rgba(var(--iskorka-accent-rgb), 0.8);
+}
+.onyx-player .player-seek-thumb {
+  width: 10px;
+  height: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: #fff;
+  border: 0;
+  box-shadow:
+    0 0 0 3px rgba(var(--iskorka-accent-rgb), 0.35),
+    0 0 12px rgba(var(--iskorka-accent-2-rgb), 0.8);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.onyx-player .player-seek:hover .player-seek-thumb {
+  opacity: 1;
+}
+.onyx-player .player-pill-btn {
+  height: 30px;
+  min-width: 42px;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-family: var(--onyx-mono);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--iskorka-text-soft);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.1), transparent 55%),
+    rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.onyx-player .player-pill-btn:hover {
+  color: #fff;
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 14px -4px rgba(var(--iskorka-accent-rgb), 0.65);
+}
+.onyx-player .player-volume-track {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.onyx-player .player-volume-fill {
+  background: linear-gradient(90deg, var(--iskorka-accent), var(--iskorka-accent-2, #fff));
+  box-shadow: 0 0 8px rgba(var(--iskorka-accent-rgb), 0.7);
+}
+.onyx-player .player-volume-thumb {
+  width: 9px;
+  height: 9px;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(var(--iskorka-accent-rgb), 0.3);
+}
+.onyx-player .player-spectrum {
+  opacity: 0.85;
+  filter: drop-shadow(0 0 6px rgba(var(--iskorka-accent-rgb), 0.55));
+}
+
+/* ==========================================================================
+   HOME · EDITORIAL HERO
+   ========================================================================== */
+
+.onyx-home {
+  padding-top: 4px;
+}
+.onyx-hero.app-hero {
+  min-height: 332px !important;
+  border-radius: 30px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 32%, transparent 56%),
+    radial-gradient(58% 90% at 80% 44%, rgba(var(--iskorka-accent-rgb), 0.34), transparent 68%),
+    linear-gradient(112deg, #15151d 0%, #0f0f16 46%, #08080c 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -40px 60px -50px rgba(0, 0, 0, 0.9),
+    0 34px 70px -36px rgba(0, 0, 0, 0.95),
+    0 0 70px -30px rgba(var(--iskorka-accent-rgb), 0.45) !important;
+}
+.onyx-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(60% 80% at 86% 20%, rgba(255, 255, 255, 0.07), transparent 60%);
+  pointer-events: none;
+  z-index: 1;
+}
+.onyx-hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(72% 90% at 42% 50%, #000 12%, transparent 78%);
+  -webkit-mask-image: radial-gradient(72% 90% at 42% 50%, #000 12%, transparent 78%);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.onyx-hero-orb {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(2px);
+}
+.onyx-hero-orb--a {
+  width: 320px;
+  height: 320px;
+  right: -70px;
+  top: -120px;
+  background: radial-gradient(circle at 36% 34%, rgba(var(--iskorka-accent-2-rgb), 0.42), rgba(var(--iskorka-accent-rgb), 0.18) 46%, transparent 70%);
+  opacity: 0.85;
+}
+.onyx-hero-orb--b {
+  width: 220px;
+  height: 220px;
+  left: 34%;
+  bottom: -130px;
+  background: radial-gradient(circle, rgba(var(--iskorka-accent-rgb), 0.26), transparent 68%);
+  filter: blur(8px);
+}
+
+.onyx-hero-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 54%;
+  pointer-events: none;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.onyx-hero-art::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 62%;
+  background: radial-gradient(70% 100% at 62% 100%, rgba(var(--iskorka-accent-rgb), 0.38), transparent 70%);
+  filter: blur(18px);
+}
+.onyx-hero-dots {
+  position: absolute;
+  right: 26px;
+  top: 26px;
+  width: 118px;
+  height: 118px;
+  border-radius: 999px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.58) 1px, transparent 1.3px);
+  background-size: 8px 8px;
+  opacity: 0.55;
+  mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 72%);
+}
+.onyx-hero-ring {
+  position: absolute;
+  right: 10%;
+  top: 50%;
+  width: 280px;
+  height: 280px;
+  margin-top: -140px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 0 0 22px rgba(255, 255, 255, 0.022),
+    0 0 0 44px rgba(255, 255, 255, 0.012);
+}
+.onyx-hero-ring::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from 210deg,
+    rgba(255, 255, 255, 0.6),
+    transparent 22%,
+    transparent 62%,
+    rgba(var(--iskorka-accent-2-rgb), 0.7) 82%,
+    rgba(255, 255, 255, 0.3)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.onyx-hero-mascot {
+  position: relative;
+  z-index: 2;
+  height: 112%;
+  max-height: 372px;
+  margin-right: 4%;
+  align-self: flex-end;
+}
+.onyx-hero-mascot img {
+  height: 100%;
+  width: auto;
+  object-position: center bottom;
+  filter: drop-shadow(0 26px 32px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 0 30px rgba(var(--iskorka-accent-rgb), 0.26));
+}
+
+.onyx-hero > div:last-child {
+  max-width: 620px !important;
+  padding: 34px 28px 30px 38px !important;
+}
+.onyx-hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.onyx-hero-title.app-hero-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  font-size: clamp(38px, 4.2vw, 56px) !important;
+  line-height: 0.95 !important;
+  letter-spacing: -0.045em !important;
+  font-weight: 800 !important;
+  color: #fff !important;
+  text-transform: none;
+}
+.onyx-hero-title-line {
+  display: block;
+}
+.onyx-hero-title-line--accent {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 500 !important;
+  letter-spacing: -0.03em !important;
+  padding-right: 4px;
+  background: linear-gradient(
+    100deg,
+    #ffffff 0%,
+    color-mix(in srgb, var(--iskorka-accent-2, #c9b8ff) 86%, #fff) 48%,
+    color-mix(in srgb, var(--iskorka-accent, #8b5cf6) 72%, #fff) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.onyx-hero-sub.app-hero-sub {
+  margin-top: 16px !important;
+  max-width: 420px;
+  font-size: 14.5px !important;
+  line-height: 1.55;
+  font-weight: 450 !important;
+  color: color-mix(in srgb, var(--iskorka-text-soft) 82%, var(--iskorka-muted)) !important;
+}
+.onyx-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.onyx-cta.app-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: #fff !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 38%, transparent 62%),
+    linear-gradient(150deg, color-mix(in srgb, var(--iskorka-accent) 88%, #20202c), color-mix(in srgb, var(--iskorka-accent) 46%, #0c0c12)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -8px 14px -8px rgba(0, 0, 0, 0.5),
+    0 14px 30px -12px rgba(var(--iskorka-accent-rgb), 0.85) !important;
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+.onyx-cta.app-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.7),
+    0 16px 36px -12px rgba(var(--iskorka-accent-rgb), 1) !important;
+}
+.onyx-cta.app-cta:active {
+  transform: translateY(0) scale(0.985);
+}
+.onyx-cta.app-cta svg {
+  color: #fff;
+}
+.onyx-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--iskorka-text);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 40%, transparent 66%),
+    rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 24px -16px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.onyx-ghost-btn:hover {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 40%, transparent 66%),
+    rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 22px -8px rgba(var(--iskorka-accent-rgb), 0.6);
+}
+.onyx-hero-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.onyx-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  line-height: 1;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.onyx-meta-chip .hud-label {
+  line-height: 1;
+}
+.onyx-meta-value {
+  display: inline-block;
+  font-family: var(--onyx-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--iskorka-text);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.onyx-meta-chip--live {
+  align-items: center;
+  color: var(--iskorka-accent-2, #c9b8ff);
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.22);
+  background: rgba(var(--iskorka-accent-rgb), 0.1);
+}
+.onyx-meta-chip--live .hud-label {
+  color: color-mix(in srgb, var(--iskorka-accent-2, #c9b8ff) 86%, #fff);
+}
+
+/* ---------- Shelves & cards ---------- */
+
+.onyx-home .shelf {
+  margin-top: 2px;
+}
+.shelf-head {
+  padding: 0 2px;
+}
+.shelf-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 7px;
+}
+.shelf-count {
+  font-family: var(--onyx-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--iskorka-muted) 75%, transparent);
+}
+.shelf-title {
+  font-size: 21px !important;
+  font-weight: 740 !important;
+  letter-spacing: -0.025em !important;
+  color: var(--iskorka-text) !important;
+  line-height: 1.1;
+}
+.shelf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--iskorka-accent-2, #c9b8ff) 88%, #fff);
+  background: rgba(var(--iskorka-accent-rgb), 0.08);
+  border: 1px solid rgba(var(--iskorka-accent-2-rgb), 0.16);
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.shelf-link:hover {
+  color: #fff;
+  background: rgba(var(--iskorka-accent-rgb), 0.18);
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.32);
+}
+.shelf-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: color-mix(in srgb, var(--iskorka-text-soft) 82%, var(--iskorka-muted));
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 44%, transparent 70%),
+    linear-gradient(170deg, rgba(26, 26, 36, 0.8), rgba(11, 11, 16, 0.86));
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 8px 18px -12px rgba(0, 0, 0, 0.9);
+  transition: color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.shelf-arrow:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 18px -6px rgba(var(--iskorka-accent-rgb), 0.65);
+  transform: translateY(-1px);
+}
+.shelf-row {
+  padding-top: 4px;
+  padding-bottom: 8px !important;
+}
+
+.onyx-home .media-card.iskorka-card {
+  width: 178px !important;
+  border-radius: 24px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+.onyx-home .media-card.iskorka-card::after {
+  display: none !important;
+}
+.onyx-home .media-card-art {
+  border-radius: 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 54%),
+    #0d0d13 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -24px 34px -26px rgba(0, 0, 0, 0.85),
+    0 20px 40px -22px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(0, 0, 0, 0.5) !important;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 240ms ease,
+    border-color 240ms ease;
+}
+.onyx-home .media-card:hover .media-card-art {
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 26px 48px -22px rgba(0, 0, 0, 1),
+    0 0 30px -12px rgba(var(--iskorka-accent-rgb), 0.55),
+    0 0 0 1px rgba(var(--iskorka-accent-2-rgb), 0.14) !important;
+}
+.media-card-index {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 9px !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  background: rgba(8, 8, 12, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.media-card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    128deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.06) 18%,
+    transparent 34%,
+    transparent 72%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  transition: opacity 240ms ease, transform 500ms ease;
+}
+.media-card:hover .media-card-glare {
+  opacity: 1;
+  transform: translateX(3%);
+}
+.media-card-scan {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+}
+.media-card-play {
+  z-index: 3;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.08) 42%, transparent 70%),
+    linear-gradient(150deg, color-mix(in srgb, var(--iskorka-accent) 90%, #1c1c26), color-mix(in srgb, var(--iskorka-accent) 50%, #0b0b11)) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 10px 22px -8px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(var(--iskorka-accent-2-rgb), 0.25) !important;
+  transition: transform 160ms ease, filter 160ms ease, opacity 180ms ease;
+}
+.media-card-play:hover {
+  filter: brightness(1.12);
+  transform: scale(1.06);
+}
+.media-card-tick {
+  width: 5px;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--iskorka-accent-2, #c9b8ff);
+  opacity: 0;
+  box-shadow: 0 0 8px rgba(var(--iskorka-accent-2-rgb), 0.8);
+  transition: opacity 200ms ease;
+  flex-shrink: 0;
+}
+.media-card:hover .media-card-tick {
+  opacity: 1;
+}
+.onyx-home .media-card .text-white {
+  color: var(--iskorka-text) !important;
+}
+
+/* ---------- Wave card ---------- */
+
+.onyx-wave-card.app-wave-card {
+  border-radius: 26px !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 58%),
+    radial-gradient(50% 140% at 88% 50%, rgba(var(--iskorka-accent-rgb), 0.3), transparent 68%),
+    linear-gradient(112deg, rgba(21, 21, 29, 0.82), rgba(9, 9, 14, 0.9)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 26px 56px -30px rgba(0, 0, 0, 0.95),
+    0 0 46px -24px rgba(var(--iskorka-accent-rgb), 0.45) !important;
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+}
+.onyx-wave-bars {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 62%;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 0 18px 12px;
+  opacity: 0.32;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 42%, #000 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%, #000 100%);
+}
+.onyx-wave-bars i {
+  flex: 1;
+  min-width: 2px;
+  max-width: 5px;
+  border-radius: 99px 99px 2px 2px;
+  background: linear-gradient(180deg, var(--iskorka-accent-2, #c9b8ff), var(--iskorka-accent));
+  transform-origin: bottom;
+  animation: onyx-wave-bar 5.5s ease-in-out infinite;
+}
+.onyx-wave-bars i:nth-child(3n) { animation-delay: -1.4s; }
+.onyx-wave-bars i:nth-child(3n + 1) { animation-delay: -2.8s; }
+.onyx-wave-bars i:nth-child(4n) { animation-delay: -0.7s; }
+@keyframes onyx-wave-bar {
+  0%, 100% { transform: scaleY(0.55); opacity: 0.5; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+.onyx-wave-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.06) 42%, transparent 70%),
+    linear-gradient(150deg, color-mix(in srgb, var(--iskorka-accent) 72%, #1c1c26), color-mix(in srgb, var(--iskorka-accent) 36%, #0b0b11));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 12px 24px -12px rgba(var(--iskorka-accent-rgb), 0.8);
+}
+
+/* ==========================================================================
+   PROFILE · GLOSSY MONOCHROME HUD
+   ========================================================================== */
+
+.onyx-profile {
+  max-width: 1120px;
+}
+.onyx-profile .profile-shell {
+  border-radius: 28px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 54%),
+    linear-gradient(180deg, rgba(20, 20, 28, 0.82), rgba(9, 9, 14, 0.92)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 36px 80px -40px rgba(0, 0, 0, 0.98),
+    0 0 70px -36px rgba(var(--iskorka-accent-rgb), 0.45) !important;
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+}
+.onyx-profile .profile-banner-scrim {
+  background:
+    linear-gradient(180deg, rgba(7, 7, 10, 0.12) 0%, rgba(7, 7, 10, 0.35) 56%, rgba(7, 7, 10, 0.92) 100%) !important;
+}
+.onyx-profile .profile-banner-mascot {
+  position: absolute;
+  right: 2.5%;
+  bottom: -2px;
+  z-index: 4;
+  height: 88%;
+  max-height: 206px;
+  pointer-events: none;
+  opacity: 0.96;
+}
+.onyx-profile .profile-banner-mascot img {
+  height: 100%;
+  width: auto;
+  object-position: center bottom;
+}
+.onyx-profile .profile-banner-hud {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: rgba(8, 8, 12, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+.onyx-profile .profile-avatar {
+  border-radius: 26px !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  background: #0d0d13 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 20px 40px -18px rgba(0, 0, 0, 0.95),
+    0 0 0 5px rgba(8, 8, 12, 0.85),
+    0 0 0 6px rgba(255, 255, 255, 0.14),
+    0 0 34px -8px rgba(var(--iskorka-accent-rgb), 0.55) !important;
+}
+.onyx-profile .profile-avatar.rounded-full {
+  border-radius: 999px !important;
+}
+.onyx-profile .profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 8px !important;
+  font-family: var(--onyx-mono);
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--iskorka-accent-2, #c9b8ff) 88%, #fff) !important;
+  background: rgba(var(--iskorka-accent-rgb), 0.12) !important;
+  border: 1px solid rgba(var(--iskorka-accent-2-rgb), 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.onyx-profile .profile-actions .onyx-soft-btn,
+.onyx-profile .profile-actions .onyx-cta {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.onyx-soft-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--iskorka-text);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 42%, transparent 68%),
+    rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 10px 22px -14px rgba(0, 0, 0, 0.9);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.onyx-soft-btn:hover {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 42%, transparent 68%),
+    rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.onyx-profile .profile-stats-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+.onyx-profile .profile-stats-head h2 {
+  font-family: var(--onyx-mono) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.18em !important;
+  color: color-mix(in srgb, var(--iskorka-muted) 90%, transparent) !important;
+}
+
+.onyx-stat-card {
+  position: relative;
+  border-radius: 22px !important;
+  padding: 18px 18px 17px !important;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 30%, transparent 52%),
+    linear-gradient(180deg, #17171f 0%, #0c0c12 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -24px 38px -32px rgba(0, 0, 0, 0.9),
+    0 24px 48px -28px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(0, 0, 0, 0.4) !important;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+.onyx-stat-card::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: -10%;
+  width: 80%;
+  height: 120%;
+  background: linear-gradient(118deg, transparent 30%, rgba(255, 255, 255, 0.13) 48%, rgba(255, 255, 255, 0.02) 56%, transparent 68%);
+  transform: rotate(-4deg);
+  pointer-events: none;
+  transition: transform 600ms ease;
+}
+.onyx-stat-card::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.24) 1px, transparent 1.3px);
+  background-size: 6px 6px;
+  mask-image: radial-gradient(circle at 50% 50%, #000 20%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 20%, transparent 72%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.onyx-stat-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 28px 52px -26px rgba(0, 0, 0, 1),
+    0 0 34px -14px rgba(var(--iskorka-accent-rgb), 0.6) !important;
+}
+.onyx-stat-card:hover::before {
+  transform: translateX(28%) rotate(-4deg);
+}
+.onyx-stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--iskorka-text) !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 44%, transparent 70%),
+    linear-gradient(160deg, #1e1e28 0%, #0d0d13 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 8px 16px -10px rgba(0, 0, 0, 0.9);
+}
+.onyx-stat-label {
+  font-family: var(--onyx-mono);
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--iskorka-muted) 86%, transparent) !important;
+}
+.onyx-stat-value {
+  font-size: 27px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--iskorka-text) !important;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.onyx-stat-sub {
+  font-size: 11.5px !important;
+  color: color-mix(in srgb, var(--iskorka-muted) 88%, transparent) !important;
+}
+.onyx-insight-card {
+  position: relative;
+  border-radius: 18px !important;
+  padding: 15px 16px !important;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 58%),
+    linear-gradient(180deg, rgba(22, 22, 30, 0.86), rgba(10, 10, 15, 0.92)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 18px 36px -24px rgba(0, 0, 0, 0.95) !important;
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+.onyx-insight-card:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Карточки настроек и прочие панели — единый оникс-глянец */
+.onyx-profile .settings-panel,
+.onyx-profile .profile-settings-panel {
+  border-radius: 22px !important;
+}
+
+/* ==========================================================================
+   СТРАНИЦЫ · ЕДИНЫЙ ОНИКС-ЯЗЫК ДЛЯ УТИЛИТАРНЫХ ПАНЕЛЕЙ
+   ========================================================================== */
+
+.iskorka-page [class*='bg-[#12101a]'],
+.iskorka-page [class*='bg-[#181426]'] {
+  position: relative;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 32%, transparent 56%),
+    radial-gradient(60% 120% at 90% 0%, rgba(var(--iskorka-accent-rgb), 0.2), transparent 66%),
+    linear-gradient(180deg, rgba(21, 21, 29, 0.84), rgba(9, 9, 14, 0.92)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 26px 56px -34px rgba(0, 0, 0, 0.95),
+    0 0 50px -30px rgba(var(--iskorka-accent-rgb), 0.4) !important;
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+}
+.iskorka-page [class*='bg-[#12101a]'][class*='rounded-2xl'],
+.iskorka-page [class*='bg-[#12101a]'][class*='rounded-3xl'] {
+  border-radius: 26px !important;
+}
+.iskorka-page [class*='bg-[#12101a]'] h2,
+.iskorka-page [class*='bg-[#12101a]'] h1 {
+  letter-spacing: -0.025em;
+  font-weight: 760;
+}
+.iskorka-page [class*='bg-[#0b0a10]'],
+.iskorka-page [class*='bg-[#0b0912]'] {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.012) 42%, transparent 72%),
+    rgba(255, 255, 255, 0.016) !important;
+  border-color: rgba(255, 255, 255, 0.075) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Кнопки-акценты и фиолетовые тона → фирменный оникс */
+.iskorka-page [class*='bg-purple-600'] {
+  color: #fff !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.09) 38%, transparent 64%),
+    linear-gradient(150deg, color-mix(in srgb, var(--iskorka-accent) 88%, #20202c), color-mix(in srgb, var(--iskorka-accent) 48%, #0c0c12)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 12px 26px -12px rgba(var(--iskorka-accent-rgb), 0.8) !important;
+  transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+.iskorka-page [class*='bg-purple-600']:hover:not(:disabled) {
+  filter: brightness(1.09);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 14px 30px -12px rgba(var(--iskorka-accent-rgb), 0.95) !important;
+}
+.iskorka-page [class*='bg-purple-500/'] {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.1), transparent 55%),
+    rgba(var(--iskorka-accent-rgb), 0.15) !important;
+}
+.iskorka-page [class*='border-purple-'] {
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.34) !important;
+}
+.iskorka-page [class*='text-purple-'] {
+  color: color-mix(in srgb, var(--iskorka-accent-2, #c9b8ff) 82%, #fff) !important;
+}
+.iskorka-page [class*='text-pink-'] {
+  color: color-mix(in srgb, #ff9bb5 84%, #fff) !important;
+}
+
+/* Поля ввода на страницах */
+.iskorka-page input[type='text'],
+.iskorka-page input[type='search'],
+.iskorka-page input[type='number'],
+.iskorka-page input[type='password'],
+.iskorka-page select,
+.iskorka-page textarea {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  color: var(--iskorka-text) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.iskorka-page input[type='text']:focus,
+.iskorka-page input[type='search']:focus,
+.iskorka-page input[type='number']:focus,
+.iskorka-page select:focus,
+.iskorka-page textarea:focus {
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.45) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(var(--iskorka-accent-rgb), 0.14) !important;
+  outline: none !important;
+}
+
+/* Пустые состояния — dot-matrix стекло */
+.iskorka-page [class*='border-dashed']:not([class*='rounded-full']) {
+  border-radius: 24px !important;
+  border: 1px dashed rgba(255, 255, 255, 0.13) !important;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(var(--iskorka-accent-rgb), 0.1), transparent 64%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1.2px) 0 0 / 18px 18px,
+    rgba(255, 255, 255, 0.012) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Трек-строки */
+.track-row {
+  border-radius: 14px !important;
+  transition:
+    background 170ms ease,
+    border-color 170ms ease,
+    transform 170ms ease;
+}
+.track-row:hover {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 46%, transparent 76%),
+    rgba(255, 255, 255, 0.025) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+.track-row.is-current {
+  background:
+    linear-gradient(90deg, rgba(var(--iskorka-accent-rgb), 0.2) 0%, rgba(var(--iskorka-accent-rgb), 0.06) 56%, transparent 100%) !important;
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.track-row-number {
+  font-family: var(--onyx-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--iskorka-muted) 76%, transparent) !important;
+}
+.track-row-art {
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 8px 16px -10px rgba(0, 0, 0, 0.9);
+}
+.track-row-icon-btn {
+  border-radius: 9px !important;
+}
+.track-row-icon-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Очередь / плейлист справа */
+.queue-panel {
+  border-radius: 24px !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 32%, transparent 56%),
+    linear-gradient(180deg, rgba(19, 19, 27, 0.84), rgba(8, 8, 13, 0.92)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 28px 60px -32px rgba(0, 0, 0, 0.95) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+}
+
+/* Эквалайзер */
+.eq-panel {
+  border-radius: 22px !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 34%, transparent 58%),
+    linear-gradient(180deg, rgba(20, 20, 28, 0.92), rgba(9, 9, 14, 0.96)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 30px 70px -28px rgba(0, 0, 0, 0.95) !important;
+}
+
+html[data-theme-mode='light'] .iskorka-page [class*='bg-[#12101a]'],
+html[data-theme-mode='light'] .iskorka-page [class*='bg-[#181426]'] {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.45) 32%, transparent 56%),
+    linear-gradient(180deg, #fbf9ff, #f0ecf8) !important;
+  border-color: rgba(20, 18, 29, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 24px 50px -34px rgba(40, 30, 70, 0.4) !important;
+}
+html[data-theme-mode='light'] .iskorka-page [class*='bg-[#0b0a10]'],
+html[data-theme-mode='light'] .iskorka-page [class*='bg-[#0b0912]'] {
+  background: rgba(255, 255, 255, 0.5) !important;
+  border-color: rgba(20, 18, 29, 0.09) !important;
+}
+html[data-theme-mode='light'] .iskorka-page input[type='text'],
+html[data-theme-mode='light'] .iskorka-page input[type='search'],
+html[data-theme-mode='light'] .iskorka-page input[type='number'] {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(20, 18, 29, 0.12) !important;
+  color: #1b1728 !important;
+}
+
+/* ==========================================================================
+   SETTINGS · ONYX STUDIO
+   ========================================================================== */
+
+.onyx-settings {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.onyx-settings > div:first-child {
+  border-radius: 28px !important;
+  padding: 26px !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 54%),
+    linear-gradient(180deg, rgba(20, 20, 28, 0.84), rgba(9, 9, 14, 0.92)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -34px 60px -50px rgba(0, 0, 0, 0.9),
+    0 34px 74px -40px rgba(0, 0, 0, 0.98),
+    0 0 64px -34px rgba(var(--iskorka-accent-rgb), 0.42) !important;
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+}
+.onyx-settings > div:first-child > div:first-child {
+  padding: 2px 4px 6px;
+}
+.onyx-settings > div:first-child h2 {
+  font-size: 23px !important;
+  font-weight: 780 !important;
+  letter-spacing: -0.025em !important;
+  color: var(--iskorka-text) !important;
+}
+.onyx-settings .settings-version-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 9px !important;
+  font-family: var(--onyx-mono);
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--iskorka-accent-2, #c9b8ff) 88%, #fff) !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.14), transparent 55%),
+    rgba(var(--iskorka-accent-rgb), 0.12) !important;
+  border: 1px solid rgba(var(--iskorka-accent-2-rgb), 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.onyx-settings section {
+  border-radius: 20px !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 38%, transparent 68%),
+    rgba(255, 255, 255, 0.018) !important;
+  border: 1px solid rgba(255, 255, 255, 0.085) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 16px 34px -28px rgba(0, 0, 0, 0.9);
+}
+.onyx-settings section > div:first-child {
+  padding: 14px 16px !important;
+}
+.onyx-settings section > div:first-child > button > div:first-child,
+.onyx-settings section [class*='bg-violet-500/15'] {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.03) 44%, transparent 70%),
+    linear-gradient(160deg, #1e1e29 0%, #0d0d13 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: var(--iskorka-accent-2, #c9b8ff) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 8px 16px -10px rgba(0, 0, 0, 0.9) !important;
+}
+.onyx-settings section > div:first-child > button > div:nth-child(2) > div:first-child {
+  font-weight: 680;
+  letter-spacing: -0.005em;
+}
+.onyx-settings section > div:nth-child(2) {
+  border-top-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.onyx-settings [class*='bg-[#0b0912]'],
+.onyx-settings [class*='bg-[#110e1b]'] {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.012) 42%, transparent 72%),
+    rgba(255, 255, 255, 0.016) !important;
+  border-color: rgba(255, 255, 255, 0.075) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.onyx-settings [class*='bg-[#0b0912]']:hover,
+.onyx-settings [class*='bg-[#110e1b]']:hover {
+  border-color: rgba(255, 255, 255, 0.13) !important;
+}
+
+.onyx-settings input[type='text'],
+.onyx-settings input[type='number'],
+.onyx-settings input[type='password'],
+.onyx-settings select,
+.onyx-settings textarea {
+  background: rgba(0, 0, 0, 0.32) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  color: var(--iskorka-text) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.onyx-settings input:focus,
+.onyx-settings select:focus,
+.onyx-settings textarea:focus {
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.45) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(var(--iskorka-accent-rgb), 0.14) !important;
+  outline: none !important;
+}
+
+.onyx-settings [class*='text-violet-'] {
+  color: color-mix(in srgb, var(--iskorka-accent-2, #c9b8ff) 82%, #fff) !important;
+}
+.onyx-settings [class*='bg-violet-600'],
+.onyx-settings .studio-primary-btn {
+  color: #fff !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.09) 38%, transparent 64%),
+    linear-gradient(150deg, color-mix(in srgb, var(--iskorka-accent) 88%, #20202c), color-mix(in srgb, var(--iskorka-accent) 48%, #0c0c12)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 12px 26px -12px rgba(var(--iskorka-accent-rgb), 0.8) !important;
+  transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+.onyx-settings [class*='bg-violet-600']:hover:not(:disabled),
+.onyx-settings .studio-primary-btn:hover:not(:disabled) {
+  filter: brightness(1.09);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 14px 30px -12px rgba(var(--iskorka-accent-rgb), 0.95) !important;
+}
+.onyx-settings [class*='bg-violet-500/15'][class*='border-violet-400/50'] {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.12), transparent 55%),
+    rgba(var(--iskorka-accent-rgb), 0.16) !important;
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.42) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 1px rgba(var(--iskorka-accent-rgb), 0.12);
+}
+.onyx-settings [class*='bg-emerald-600'] {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 38%, transparent 64%),
+    linear-gradient(150deg, #2f9e6c, #14542f) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 12px 24px -12px rgba(47, 158, 108, 0.75) !important;
+}
+.onyx-settings [class*='bg-sky-500/15'] {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.13), transparent 55%),
+    rgba(96, 165, 250, 0.1) !important;
+  border-color: rgba(147, 197, 253, 0.26) !important;
+  color: #cfe4ff !important;
+}
+
+/* Studio */
+.onyx-settings .studio-block {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.012) 42%, transparent 72%),
+    rgba(255, 255, 255, 0.016);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.onyx-settings .studio-block.is-selected {
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.34);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.09), transparent 55%),
+    rgba(var(--iskorka-accent-rgb), 0.09);
+}
+.onyx-settings .studio-block-icon,
+.onyx-settings .studio-material-icon {
+  border-radius: 11px;
+  color: var(--iskorka-accent-2, #c9b8ff) !important;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 44%, transparent 70%),
+    linear-gradient(160deg, #1e1e29 0%, #0d0d13 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 16px -10px rgba(0, 0, 0, 0.9);
+}
+.onyx-settings .studio-material-card {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 40%, transparent 70%),
+    rgba(255, 255, 255, 0.02);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background 180ms ease;
+}
+.onyx-settings .studio-material-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+.onyx-settings .studio-material-card.is-selected {
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.45);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 40%, transparent 68%),
+    linear-gradient(135deg, rgba(var(--iskorka-accent-rgb), 0.2), rgba(var(--iskorka-accent-2-rgb), 0.06) 65%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 14px 30px -18px rgba(var(--iskorka-accent-rgb), 0.85);
+}
+.onyx-settings .studio-preset {
+  border-radius: 16px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.055), transparent 50%),
+    rgba(255, 255, 255, 0.018);
+}
+.onyx-settings .studio-preset:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.onyx-settings .studio-preset.is-selected {
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.45);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.12), transparent 52%),
+    rgba(var(--iskorka-accent-rgb), 0.12);
+  box-shadow: 0 0 0 1px rgba(var(--iskorka-accent-rgb), 0.14), 0 14px 28px -20px rgba(var(--iskorka-accent-rgb), 0.8);
+}
+.onyx-settings .studio-finish.is-selected {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.12), transparent 55%),
+    rgba(255, 255, 255, 0.04);
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.4);
+}
+.onyx-settings .studio-backdrop {
+  border-radius: 14px;
+  border-color: rgba(255, 255, 255, 0.085);
+  background: rgba(255, 255, 255, 0.02);
+}
+.onyx-settings .studio-backdrop.is-selected {
+  border-color: rgba(var(--iskorka-accent-2-rgb), 0.45);
+  background: rgba(var(--iskorka-accent-rgb), 0.1);
+}
+.onyx-settings .studio-segmented {
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.onyx-settings .studio-segmented button.is-active {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 48%, transparent 78%),
+    linear-gradient(150deg, color-mix(in srgb, var(--iskorka-accent) 62%, #1c1c26), color-mix(in srgb, var(--iskorka-accent) 32%, #0c0c12)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 6px 14px -8px rgba(var(--iskorka-accent-rgb), 0.8);
+  color: #fff !important;
+}
+.onyx-settings .studio-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.onyx-settings .studio-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  color: var(--iskorka-text);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 46%, transparent 72%),
+    rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.onyx-settings .studio-ghost-btn:hover {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.03) 46%, transparent 72%),
+    rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.onyx-settings .studio-inline-label,
+.onyx-settings .studio-block-title {
+  color: var(--iskorka-text);
+}
+.onyx-settings .studio-material-name {
+  letter-spacing: -0.005em;
+}
+
+html[data-theme-mode='light'] .onyx-settings > div:first-child {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.45) 30%, transparent 54%),
+    linear-gradient(180deg, rgba(252, 251, 255, 0.92), rgba(240, 236, 248, 0.9)) !important;
+  border-color: rgba(20, 18, 29, 0.1) !important;
+}
+html[data-theme-mode='light'] .onyx-settings section {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.35) 40%, transparent 70%),
+    rgba(255, 255, 255, 0.45) !important;
+  border-color: rgba(20, 18, 29, 0.09) !important;
+}
+html[data-theme-mode='light'] .onyx-settings [class*='bg-[#0b0912]'],
+html[data-theme-mode='light'] .onyx-settings [class*='bg-[#110e1b]'] {
+  background: rgba(255, 255, 255, 0.5) !important;
+  border-color: rgba(20, 18, 29, 0.09) !important;
+}
+html[data-theme-mode='light'] .onyx-settings .studio-block,
+html[data-theme-mode='light'] .onyx-settings .studio-material-card,
+html[data-theme-mode='light'] .onyx-settings .studio-preset {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(20, 18, 29, 0.09);
+}
+
+/* ==========================================================================
+   ПРОЧИЕ ПОВЕРХНОСТИ (поиск, очередь, контекстное меню, тосты)
+   ========================================================================== */
+
+.iskorka-glass,
+.iskorka-panel {
+  border-radius: 20px;
+}
+
+.app-search-pop [class*='rounded'] {
+  border-radius: 14px;
+}
+
+/* Кнопки окна (Tauri) */
+.onyx-topbar .app-win-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: color-mix(in srgb, var(--iskorka-text-soft) 84%, var(--iskorka-muted));
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 44%, transparent 70%),
+    rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+.onyx-topbar .app-win-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.onyx-topbar .app-win-btn--close:hover {
+  color: #fff;
+  background: linear-gradient(150deg, #e2556f, #b92a47);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Плавающий маскот-пик */
+.twilight-peek-orb {
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 18px 38px -18px rgba(0, 0, 0, 0.95),
+    0 0 30px -8px rgba(var(--iskorka-accent-rgb), 0.6);
+}
+
+/* Контекстное меню */
+[role='menu'] {
+  border-radius: 18px !important;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 60%),
+    linear-gradient(180deg, rgba(22, 22, 30, 0.94), rgba(9, 9, 14, 0.97)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 30px 70px -24px rgba(0, 0, 0, 0.92) !important;
+  backdrop-filter: blur(32px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(170%) !important;
+}
+
+/* ==========================================================================
+   АДАПТИВ & ДОСТУПНОСТЬ
+   ========================================================================== */
+
+@media (max-height: 800px) {
+  .onyx-sidebar {
+    padding-top: 10px !important;
+    padding-bottom: 24px !important;
+    gap: 6px !important;
+  }
+  .onyx-sidebar .onyx-brand {
+    height: 46px !important;
+  }
+  .onyx-sidebar .onyx-brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .onyx-sidebar .onyx-nav-item {
+    height: 40px !important;
+  }
+  .onyx-sidebar .nav-glyph {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+  .side-hud-rule {
+    padding-bottom: 2px;
+  }
+  .onyx-sidebar .side-bottom {
+    padding-top: 8px !important;
+    margin-top: 2px !important;
+  }
+  .onyx-now-card .now-hud-head {
+    margin-bottom: 6px;
+  }
+  .onyx-now-card {
+    padding: 9px !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .onyx-hero-art {
+    width: 48%;
+    opacity: 0.9;
+  }
+  .onyx-hero-mascot {
+    height: 96%;
+  }
+  .onyx-hero > div:last-child {
+    padding: 28px 22px 26px 28px !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .onyx-hero-art {
+    width: 42%;
+  }
+  .onyx-hero-title.app-hero-title {
+    font-size: 36px !important;
+  }
+  .onyx-hero-sub.app-hero-sub {
+    max-width: 320px;
+  }
+  .onyx-hero-ring,
+  .onyx-hero-dots {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .onyx-hero-art {
+    display: none;
+  }
+  .onyx-hero > div:last-child {
+    max-width: 100% !important;
+  }
+}
+
+html[data-reduce-motion='true'] .onyx-mascot--float img,
+html[data-reduce-motion='true'] .onyx-wave-bars i,
+html[data-reduce-motion='true'] .now-eq i,
+html[data-reduce-motion='true'] .status-led {
+  animation: none !important;
+}
+html[data-reduce-motion='true'] .onyx-home .media-card:hover .media-card-art,
+html[data-reduce-motion='true'] .onyx-stat-card:hover {
+  transform: none;
+}
+
+html[data-material='solid'] .onyx-topbar,
+html[data-material='solid'] .onyx-player.iskorka-player,
+html[data-material='solid'] .onyx-hero.app-hero,
+html[data-material='solid'] .onyx-wave-card.app-wave-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='metallic'] .onyx-hero.app-hero {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 32%, transparent 56%),
+    radial-gradient(58% 90% at 80% 44%, rgba(var(--iskorka-accent-rgb), 0.28), transparent 68%),
+    linear-gradient(112deg, #1b1b23 0%, #121219 46%, #09090d 100%) !important;
+}
+
+/* Светлая тема: читаемость и корректные тени */
+html[data-theme-mode='light'] .onyx-sidebar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.42)),
+    linear-gradient(180deg, #f7f4fc, #efeaf8) !important;
+  border-right-color: rgba(20, 18, 29, 0.1) !important;
+}
+html[data-theme-mode='light'] .onyx-sidebar .app-brand-name,
+html[data-theme-mode='light'] .onyx-sidebar .onyx-nav-item,
+html[data-theme-mode='light'] .onyx-sidebar .nav-glyph {
+  color: #1b1728;
+}
+html[data-theme-mode='light'] .onyx-sidebar .app-nav-item--active,
+html[data-theme-mode='light'] .onyx-sidebar .app-nav-item--active:hover {
+  color: #1b1728 !important;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.5) 48%, rgba(var(--iskorka-accent-rgb), 0.12) 100%) !important;
+  border-color: rgba(20, 18, 29, 0.12) !important;
+}
+html[data-theme-mode='light'] .onyx-sidebar .app-nav-item--active .nav-glyph {
+  color: #fff;
+}
+html[data-theme-mode='light'] .nav-glyph {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.2) 46%, transparent),
+    linear-gradient(160deg, #ffffff 0%, #eae4f5 100%);
+  border-color: rgba(20, 18, 29, 0.12);
+  box-shadow: inset 0 1px 0 #fff, 0 6px 12px -8px rgba(40, 30, 70, 0.35);
+}
+html[data-theme-mode='light'] .onyx-now-card {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.4) 40%, transparent 66%),
+    rgba(255, 255, 255, 0.55) !important;
+  border-color: rgba(20, 18, 29, 0.1) !important;
+}
+html[data-theme-mode='light'] .onyx-topbar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.4)) !important;
+  border-bottom-color: rgba(20, 18, 29, 0.08) !important;
+}
+html[data-theme-mode='light'] .onyx-search-input {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.6)) !important;
+  border-color: rgba(20, 18, 29, 0.12) !important;
+  color: #1b1728 !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 12px 26px -20px rgba(40, 30, 70, 0.45) !important;
+}
+html[data-theme-mode='light'] .onyx-icon-btn,
+html[data-theme-mode='light'] .shelf-arrow {
+  background:
+    linear-gradient(155deg, #ffffff 0%, rgba(255, 255, 255, 0.5) 44%, rgba(255, 255, 255, 0.2)) !important;
+  border-color: rgba(20, 18, 29, 0.12) !important;
+  color: #2b2440 !important;
+  box-shadow: inset 0 1px 0 #fff, 0 8px 18px -14px rgba(40, 30, 70, 0.4) !important;
+}
+html[data-theme-mode='light'] .onyx-hero.app-hero {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.3) 32%, transparent 56%),
+    radial-gradient(58% 90% at 80% 44%, rgba(var(--iskorka-accent-rgb), 0.24), transparent 68%),
+    linear-gradient(112deg, #faf8ff 0%, #f1ecfb 46%, #e6dff6 100%) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 30px 60px -38px rgba(40, 30, 70, 0.45),
+    0 0 60px -30px rgba(var(--iskorka-accent-rgb), 0.35) !important;
+}
+html[data-theme-mode='light'] .onyx-hero-title.app-hero-title {
+  color: #191426 !important;
+}
+html[data-theme-mode='light'] .onyx-hero-title-line--accent {
+  background: linear-gradient(100deg, #4a2f8f 0%, var(--iskorka-accent) 60%, #171022 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html[data-theme-mode='light'] .onyx-hero-sub.app-hero-sub {
+  color: rgba(32, 26, 50, 0.72) !important;
+}
+html[data-theme-mode='light'] .onyx-hero-mascot img {
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 18px 22px rgba(40, 30, 70, 0.22));
+}
+html[data-theme-mode='light'] .onyx-hero-dots {
+  opacity: 0.22;
+  background-image: radial-gradient(circle, rgba(70, 50, 130, 0.6) 1px, transparent 1.3px);
+}
+html[data-theme-mode='light'] .onyx-ghost-btn {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.45)) !important;
+  border-color: rgba(20, 18, 29, 0.14) !important;
+  color: #241d36;
+}
+html[data-theme-mode='light'] .onyx-meta-chip {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(20, 18, 29, 0.1);
+}
+html[data-theme-mode='light'] .onyx-meta-value {
+  color: #1b1728;
+}
+html[data-theme-mode='light'] .hud-label {
+  color: rgba(32, 26, 50, 0.78);
+}
+html[data-theme-mode='light'] .onyx-player.iskorka-player {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.5) 34%, rgba(255, 255, 255, 0.3)) !important;
+  border-color: rgba(20, 18, 29, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 24px 50px -30px rgba(40, 30, 70, 0.5),
+    0 0 40px -24px rgba(var(--iskorka-accent-rgb), 0.4) !important;
+}
+html[data-theme-mode='light'] .onyx-player .player-seek-track {
+  background: rgba(20, 18, 29, 0.12) !important;
+}
+html[data-theme-mode='light'] .onyx-home .media-card-art {
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 18px 36px -22px rgba(40, 30, 70, 0.5) !important;
+}
+html[data-theme-mode='light'] .onyx-wave-card.app-wave-card {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.42) 34%, transparent 58%),
+    linear-gradient(112deg, #f8f5fe, #ece6f8) !important;
+  border-color: rgba(20, 18, 29, 0.1) !important;
+}
+html[data-theme-mode='light'] .onyx-stat-card {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.55) 30%, transparent 52%),
+    linear-gradient(180deg, #fbf9ff 0%, #eee9f7 100%) !important;
+  border-color: rgba(20, 18, 29, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 20px 40px -28px rgba(40, 30, 70, 0.45) !important;
+}
+html[data-theme-mode='light'] .onyx-stat-icon {
+  background:
+    linear-gradient(155deg, #ffffff 0%, rgba(255, 255, 255, 0.5) 44%, transparent) !important;
+  border-color: rgba(20, 18, 29, 0.12);
+  color: #2b2440 !important;
+}
+html[data-theme-mode='light'] .onyx-insight-card {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.45) 34%, transparent 58%),
+    rgba(255, 255, 255, 0.5) !important;
+  border-color: rgba(20, 18, 29, 0.09) !important;
+}
+html[data-theme-mode='light'] .onyx-profile .profile-shell {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.45) 30%, transparent 54%),
+    linear-gradient(180deg, rgba(252, 251, 255, 0.92), rgba(240, 236, 248, 0.9)) !important;
+  border-color: rgba(20, 18, 29, 0.1) !important;
+}
+
+/* ==========================================================================
+   МАТЕРИАЛЫ: МЕТАЛЛ И МАТОВЫЙ (solid)
+   Onyx-оболочка по умолчанию рисует «жидкое стекло» жёсткими градиентами.
+   Здесь явно переопределяем поверхности под metallic и solid, чтобы переключатель
+   материала в студии реально менял оболочку, а не только фон приложения.
+   ========================================================================== */
+
+/* ---------- Металл: токены поверхности ---------- */
+
+html[data-material='metallic'] {
+  --onyx-metal-k: var(--iskorka-metal-intensity, 0.65);
+  --onyx-metal-panel:
+    linear-gradient(165deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 26%), var(--iskorka-metal-base)) 0%,
+      var(--iskorka-metal-base) 34%,
+      color-mix(in srgb, var(--iskorka-metal-mid) calc(var(--onyx-metal-k) * 16%), var(--iskorka-metal-base)) 56%,
+      var(--iskorka-metal-base) 76%,
+      color-mix(in srgb, var(--iskorka-metal-mid) calc(var(--onyx-metal-k) * 22%), var(--iskorka-metal-base)) 100%);
+  --onyx-metal-surface:
+    linear-gradient(155deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 18%), var(--iskorka-metal-base)) 0%,
+      var(--iskorka-metal-base) 44%,
+      color-mix(in srgb, var(--iskorka-metal-mid) calc(var(--onyx-metal-k) * 14%), var(--iskorka-metal-base)) 100%);
+  --onyx-metal-bar:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 24%), var(--iskorka-metal-base)) 0%,
+      var(--iskorka-metal-base) 42%,
+      color-mix(in srgb, var(--iskorka-metal-low) 72%, #000) 100%);
+  --onyx-metal-sheen:
+    linear-gradient(108deg,
+      transparent 6%,
+      rgba(255, 255, 255, 0.04) 26%,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 30%), transparent) 46%,
+      rgba(255, 255, 255, 0.05) 58%,
+      transparent 78%);
+  --onyx-metal-brush:
+    repeating-linear-gradient(90deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) 4%, transparent) 0 1px,
+      transparent 1px 4px,
+      rgba(0, 0, 0, 0.14) 4px 5px,
+      transparent 5px 9px);
+  --onyx-metal-border: color-mix(in srgb, var(--iskorka-metal-hi) calc(20% + var(--onyx-metal-k) * 26%), transparent);
+  --onyx-metal-border-soft: color-mix(in srgb, var(--iskorka-metal-hi) calc(12% + var(--onyx-metal-k) * 16%), transparent);
+  --onyx-metal-border-strong: color-mix(in srgb, var(--iskorka-metal-hi) calc(34% + var(--onyx-metal-k) * 30%), transparent);
+  --onyx-metal-inset: color-mix(in srgb, var(--iskorka-metal-hi) 5%, transparent);
+  --onyx-metal-inset-strong: color-mix(in srgb, var(--iskorka-metal-hi) 9%, transparent);
+  --onyx-metal-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 44%), transparent),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 22px 46px -28px rgba(0, 0, 0, 0.82);
+  --onyx-metal-card-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 36%), transparent),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 18px 40px -28px rgba(0, 0, 0, 0.78);
+  --onyx-metal-well-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 14%), transparent);
+}
+
+/* Светлая тема + металл: шлифованный светлый металл оттенка выбранной отделки */
+html[data-material='metallic'][data-theme-mode='light'] {
+  --onyx-metal-panel:
+    linear-gradient(165deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) 76%, #fff) 0%,
+      color-mix(in srgb, var(--iskorka-metal-hi) 46%, #fff) 36%,
+      color-mix(in srgb, var(--iskorka-metal-mid) 24%, #fff) 66%,
+      color-mix(in srgb, var(--iskorka-metal-hi) 58%, #fff) 100%);
+  --onyx-metal-surface:
+    linear-gradient(155deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) 72%, #fff) 0%,
+      color-mix(in srgb, var(--iskorka-metal-hi) 40%, #fff) 48%,
+      color-mix(in srgb, var(--iskorka-metal-mid) 28%, #fff) 100%);
+  --onyx-metal-bar:
+    linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--iskorka-metal-hi) 42%, #fff) 52%, color-mix(in srgb, var(--iskorka-metal-mid) 22%, #fff) 100%);
+  --onyx-metal-sheen:
+    linear-gradient(108deg,
+      transparent 6%,
+      rgba(255, 255, 255, 0.55) 26%,
+      rgba(255, 255, 255, 0.9) 46%,
+      rgba(255, 255, 255, 0.45) 58%,
+      transparent 78%);
+  --onyx-metal-brush:
+    repeating-linear-gradient(90deg,
+      rgba(60, 40, 100, 0.03) 0 1px,
+      transparent 1px 4px,
+      rgba(60, 40, 100, 0.05) 4px 5px,
+      transparent 5px 9px);
+  --onyx-metal-border: color-mix(in srgb, var(--iskorka-metal-mid) 36%, #fff);
+  --onyx-metal-border-soft: color-mix(in srgb, var(--iskorka-metal-mid) 22%, #fff);
+  --onyx-metal-border-strong: color-mix(in srgb, var(--iskorka-metal-mid) 52%, #fff);
+  --onyx-metal-inset: color-mix(in srgb, var(--iskorka-metal-mid) 9%, #fff);
+  --onyx-metal-inset-strong: color-mix(in srgb, var(--iskorka-metal-mid) 15%, #fff);
+  --onyx-metal-shadow: inset 0 1px 0 #fff, 0 20px 44px -30px rgba(50, 40, 80, 0.42);
+  --onyx-metal-card-shadow: inset 0 1px 0 #fff, 0 16px 36px -28px rgba(50, 40, 80, 0.38);
+  --onyx-metal-well-shadow: inset 0 1px 3px rgba(60, 40, 100, 0.14);
+}
+
+/* ---------- Матовый (solid): токены поверхности ---------- */
+
+html[data-material='solid'] {
+  --onyx-solid-panel: color-mix(in srgb, var(--iskorka-surface) 72%, var(--iskorka-bg));
+  --onyx-solid-surface: color-mix(in srgb, var(--iskorka-surface) 88%, var(--iskorka-bg));
+  --onyx-solid-inset: color-mix(in srgb, var(--iskorka-surface) 58%, var(--iskorka-bg));
+  --onyx-solid-border: rgba(255, 255, 255, 0.08);
+  --onyx-solid-border-strong: rgba(255, 255, 255, 0.14);
+  --onyx-solid-hi: rgba(255, 255, 255, 0.06);
+  --onyx-solid-shadow: 0 16px 34px -26px rgba(0, 0, 0, 0.8);
+}
+html[data-material='solid'][data-theme-mode='light'] {
+  --onyx-solid-panel: #f6f4fb;
+  --onyx-solid-surface: #ffffff;
+  --onyx-solid-inset: #f0edf7;
+  --onyx-solid-border: rgba(20, 18, 29, 0.09);
+  --onyx-solid-border-strong: rgba(20, 18, 29, 0.15);
+  --onyx-solid-hi: rgba(255, 255, 255, 0.9);
+  --onyx-solid-shadow: 0 14px 30px -26px rgba(40, 30, 70, 0.35);
+}
+
+/* ---------- Общий сброс стеклянных кромок ---------- */
+
+html[data-material='metallic'] .onyx-hero::before,
+html[data-material='metallic'] .onyx-wave-card::before,
+html[data-material='metallic'] .onyx-now-card::before,
+html[data-material='metallic'] .onyx-pop::before,
+html[data-material='metallic'] .onyx-player.iskorka-player::before,
+html[data-material='solid'] .onyx-hero::before,
+html[data-material='solid'] .onyx-wave-card::before,
+html[data-material='solid'] .onyx-now-card::before,
+html[data-material='solid'] .onyx-pop::before,
+html[data-material='solid'] .onyx-player.iskorka-player::before {
+  display: none !important;
+}
+
+/* ---------- METALLIC ---------- */
+
+html[data-material='metallic'] .app-shell {
+  background:
+    radial-gradient(72% 62% at 84% -12%, color-mix(in srgb, var(--iskorka-metal-mid) 26%, transparent), transparent 66%),
+    linear-gradient(165deg, color-mix(in srgb, var(--iskorka-metal-low) 66%, #000) 0%, #07070b 54%, #050507 100%) !important;
+}
+html[data-material='metallic'][data-theme-mode='light'] .app-shell {
+  background:
+    radial-gradient(72% 62% at 84% -12%, color-mix(in srgb, var(--iskorka-metal-hi) 70%, transparent), transparent 66%),
+    linear-gradient(165deg, #fefdff 0%, #f5f3fb 52%, color-mix(in srgb, var(--iskorka-metal-mid) 14%, #f5f3fb) 100%) !important;
+}
+html[data-material='metallic'] .app-shell::before,
+html[data-material='metallic'] .app-shell::after {
+  display: none !important;
+}
+html[data-material='metallic'] .onyx-sidebar {
+  background: var(--onyx-metal-brush), var(--onyx-metal-panel) !important;
+  border-right-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: var(--onyx-metal-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='metallic'] .onyx-sidebar::after {
+  background: linear-gradient(180deg, var(--onyx-metal-border), transparent 32%, transparent 68%, var(--onyx-metal-border-soft));
+}
+html[data-material='metallic'] .onyx-topbar {
+  background: var(--onyx-metal-bar) !important;
+  border-bottom-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: 0 14px 28px -26px rgba(0, 0, 0, 0.75) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='metallic'] .onyx-topbar::after {
+  background: linear-gradient(90deg, transparent, var(--onyx-metal-border) 22%, color-mix(in srgb, var(--iskorka-metal-hi) 70%, transparent) 50%, var(--onyx-metal-border) 78%, transparent);
+}
+html[data-material='metallic'] .onyx-player.iskorka-player {
+  background: var(--onyx-metal-sheen), var(--onyx-metal-bar) !important;
+  border-color: var(--onyx-metal-border) !important;
+  box-shadow: var(--onyx-metal-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='metallic'] .player-edge-light {
+  background: linear-gradient(90deg, transparent, var(--onyx-metal-border) 28%, color-mix(in srgb, var(--iskorka-metal-hi) 72%, #fff) 50%, var(--onyx-metal-border) 72%, transparent);
+  filter: none;
+  opacity: 0.85;
+}
+
+html[data-material='metallic'] .onyx-hero.app-hero,
+html[data-material='metallic'] .onyx-wave-card.app-wave-card,
+html[data-material='metallic'] .onyx-now-card,
+html[data-material='metallic'] .onyx-pop {
+  background: var(--onyx-metal-sheen), var(--onyx-metal-surface) !important;
+}
+html[data-material='metallic'] .onyx-hero.app-hero,
+html[data-material='metallic'] .onyx-wave-card.app-wave-card,
+html[data-material='metallic'] .onyx-now-card,
+html[data-material='metallic'] .onyx-stat-card,
+html[data-material='metallic'] .onyx-insight-card,
+html[data-material='metallic'] .onyx-profile .profile-shell,
+html[data-material='metallic'] .queue-panel,
+html[data-material='metallic'] .eq-panel,
+html[data-material='metallic'] .onyx-pop {
+  border-color: var(--onyx-metal-border) !important;
+  box-shadow: var(--onyx-metal-card-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='metallic'] .onyx-stat-card,
+html[data-material='metallic'] .onyx-insight-card,
+html[data-material='metallic'] .onyx-profile .profile-shell,
+html[data-material='metallic'] .queue-panel,
+html[data-material='metallic'] .eq-panel {
+  background: var(--onyx-metal-surface) !important;
+}
+html[data-material='metallic'] .onyx-hero-orb,
+html[data-material='metallic'] .onyx-hero-art::before {
+  display: none !important;
+}
+html[data-material='metallic'] .onyx-hero::after {
+  background: var(--onyx-metal-sheen);
+  opacity: 0.55;
+}
+html[data-material='metallic'] .onyx-hero-grid {
+  opacity: 0.32;
+}
+html[data-material='metallic'] .onyx-stat-card::before {
+  opacity: 0.6;
+}
+html[data-material='metallic'] .onyx-stat-card::after {
+  opacity: 0.3;
+}
+html[data-material='metallic'] .onyx-stat-card:hover {
+  box-shadow: var(--onyx-metal-card-shadow), inset 0 1px 0 var(--onyx-metal-border) !important;
+}
+
+html[data-material='metallic'] .onyx-sidebar .nav-glyph {
+  background: var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: inset 0 1px 0 var(--onyx-metal-border-soft) !important;
+}
+html[data-material='metallic'] .onyx-sidebar .app-nav-item--active,
+html[data-material='metallic'] .onyx-sidebar .app-nav-item--active:hover {
+  background: var(--onyx-metal-sheen), var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border) !important;
+  box-shadow: var(--onyx-metal-card-shadow) !important;
+  color: var(--iskorka-text) !important;
+}
+html[data-material='metallic'] .onyx-sidebar .app-nav-item--active .nav-glyph {
+  background:
+    linear-gradient(155deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 46%), var(--iskorka-accent)) 0%,
+      var(--iskorka-accent) 46%,
+      color-mix(in srgb, var(--iskorka-accent) 58%, var(--iskorka-metal-base)) 100%) !important;
+  border-color: color-mix(in srgb, var(--iskorka-metal-hi) 46%, transparent) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--iskorka-metal-hi) 52%, transparent) !important;
+  color: #fff !important;
+}
+html[data-material='metallic'] .onyx-sidebar .side-collapse-btn,
+html[data-material='metallic'] .onyx-sidebar .side-status-pill,
+html[data-material='metallic'] .onyx-player .player-icon-btn,
+html[data-material='metallic'] .onyx-player .player-pill-btn {
+  background: var(--onyx-metal-inset) !important;
+  border-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: inset 0 1px 0 var(--onyx-metal-border-soft) !important;
+}
+html[data-material='metallic'] .onyx-player .player-icon-btn:hover:not(:disabled),
+html[data-material='metallic'] .onyx-player .player-pill-btn:hover,
+html[data-material='metallic'] .onyx-sidebar .side-collapse-btn:hover {
+  color: var(--iskorka-text) !important;
+  background: var(--onyx-metal-inset-strong) !important;
+  border-color: var(--onyx-metal-border) !important;
+  box-shadow: inset 0 1px 0 var(--onyx-metal-border-soft) !important;
+}
+
+html[data-material='metallic'] .onyx-icon-btn,
+html[data-material='metallic'] .onyx-ghost-btn,
+html[data-material='metallic'] .onyx-soft-btn,
+html[data-material='metallic'] .onyx-meta-chip {
+  background: var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border) !important;
+  box-shadow: var(--onyx-metal-card-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='metallic'] .onyx-icon-btn:hover:not(:disabled),
+html[data-material='metallic'] .onyx-ghost-btn:hover,
+html[data-material='metallic'] .onyx-soft-btn:hover {
+  background: var(--onyx-metal-sheen), var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border-strong) !important;
+  box-shadow: var(--onyx-metal-card-shadow), 0 0 0 1px var(--onyx-metal-border-soft) !important;
+}
+html[data-material='metallic'] .topbar-nav-cluster {
+  background: var(--onyx-metal-inset) !important;
+  border-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: var(--onyx-metal-well-shadow) !important;
+}
+html[data-material='metallic'] .topbar-nav-cluster .onyx-icon-btn {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-material='metallic'] .topbar-nav-cluster .onyx-icon-btn:hover:not(:disabled) {
+  background: var(--onyx-metal-inset-strong) !important;
+}
+html[data-material='metallic'] .onyx-search-input {
+  background: var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: var(--onyx-metal-well-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='metallic'] .onyx-search-input:focus {
+  background: var(--onyx-metal-inset-strong), var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border-strong) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--iskorka-accent) 42%, transparent) !important;
+}
+html[data-material='metallic'] .onyx-meta-chip {
+  background: var(--onyx-metal-inset), var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: inset 0 1px 0 var(--onyx-metal-border-soft) !important;
+}
+html[data-material='metallic'] .onyx-meta-chip--live {
+  background: color-mix(in srgb, var(--iskorka-accent) 16%, var(--onyx-metal-surface)) !important;
+  border-color: color-mix(in srgb, var(--iskorka-accent-2) 38%, transparent) !important;
+}
+html[data-material='metallic'] .onyx-cta.app-cta,
+html[data-material='metallic'] .onyx-player .app-play-btn {
+  background:
+    linear-gradient(155deg,
+      color-mix(in srgb, var(--iskorka-metal-hi) calc(var(--onyx-metal-k) * 46%), var(--iskorka-accent)) 0%,
+      var(--iskorka-accent) 46%,
+      color-mix(in srgb, var(--iskorka-accent) 58%, var(--iskorka-metal-base)) 100%) !important;
+  border-color: color-mix(in srgb, var(--iskorka-metal-hi) 52%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--iskorka-metal-hi) 55%, transparent),
+    0 10px 22px -14px rgba(0, 0, 0, 0.8) !important;
+}
+html[data-material='metallic'] .onyx-cta.app-cta:hover,
+html[data-material='metallic'] .onyx-player .app-play-btn:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--iskorka-metal-hi) 64%, transparent),
+    0 10px 24px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+html[data-material='metallic'] .onyx-settings > div:first-child,
+html[data-material='metallic'] .onyx-settings section,
+html[data-material='metallic'] .iskorka-page [class*='bg-[#12101a]'],
+html[data-material='metallic'] .iskorka-page [class*='bg-[#181426]'] {
+  background: var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: var(--onyx-metal-card-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='metallic'] .iskorka-page [class*='bg-[#0b0a10]'],
+html[data-material='metallic'] .iskorka-page [class*='bg-[#0b0912]'],
+html[data-material='metallic'] .onyx-settings [class*='bg-[#0b0912]'],
+html[data-material='metallic'] .onyx-settings [class*='bg-[#110e1b]'],
+html[data-material='metallic'] .onyx-settings .studio-block,
+html[data-material='metallic'] .onyx-settings .studio-material-card,
+html[data-material='metallic'] .onyx-settings .studio-preset,
+html[data-material='metallic'] .onyx-settings .studio-backdrop {
+  background: var(--onyx-metal-inset), var(--onyx-metal-surface) !important;
+  border-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: inset 0 1px 0 var(--onyx-metal-border-soft) !important;
+}
+html[data-material='metallic'] .onyx-settings .studio-block.is-selected,
+html[data-material='metallic'] .onyx-settings .studio-material-card.is-selected,
+html[data-material='metallic'] .onyx-settings .studio-preset.is-selected,
+html[data-material='metallic'] .onyx-settings .studio-backdrop.is-selected,
+html[data-material='metallic'] .onyx-settings .studio-finish.is-selected {
+  background: var(--onyx-metal-sheen), var(--onyx-metal-surface) !important;
+  border-color: color-mix(in srgb, var(--iskorka-accent-2) 46%, transparent) !important;
+  box-shadow: var(--onyx-metal-card-shadow) !important;
+}
+html[data-material='metallic'] .iskorka-page input[type='text'],
+html[data-material='metallic'] .iskorka-page input[type='search'],
+html[data-material='metallic'] .iskorka-page input[type='number'],
+html[data-material='metallic'] .iskorka-page input[type='password'],
+html[data-material='metallic'] .iskorka-page select,
+html[data-material='metallic'] .iskorka-page textarea,
+html[data-material='metallic'] .onyx-settings input[type='text'],
+html[data-material='metallic'] .onyx-settings input[type='number'],
+html[data-material='metallic'] .onyx-settings input[type='password'],
+html[data-material='metallic'] .onyx-settings select,
+html[data-material='metallic'] .onyx-settings textarea {
+  background: var(--onyx-metal-inset) !important;
+  border-color: var(--onyx-metal-border-soft) !important;
+  box-shadow: var(--onyx-metal-well-shadow) !important;
+}
+
+/* ---------- SOLID (матовый) ---------- */
+
+html[data-material='solid'] .app-shell {
+  background: var(--iskorka-bg) !important;
+}
+html[data-material='solid'] .app-shell::before,
+html[data-material='solid'] .app-shell::after,
+html[data-material='solid'] .onyx-sidebar::after,
+html[data-material='solid'] .onyx-topbar::after,
+html[data-material='solid'] .player-edge-light,
+html[data-material='solid'] .onyx-hero::after,
+html[data-material='solid'] .onyx-hero-grid,
+html[data-material='solid'] .onyx-hero-orb,
+html[data-material='solid'] .onyx-hero-art::before,
+html[data-material='solid'] .onyx-stat-card::before,
+html[data-material='solid'] .onyx-stat-card::after {
+  display: none !important;
+}
+html[data-material='solid'] .onyx-sidebar {
+  background: var(--onyx-solid-panel) !important;
+  border-right-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='solid'] .onyx-topbar {
+  background: var(--onyx-solid-panel) !important;
+  border-bottom-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='solid'] .onyx-player.iskorka-player {
+  background: var(--onyx-solid-surface) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: var(--onyx-solid-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='solid'] .onyx-hero.app-hero,
+html[data-material='solid'] .onyx-wave-card.app-wave-card,
+html[data-material='solid'] .onyx-now-card,
+html[data-material='solid'] .onyx-stat-card,
+html[data-material='solid'] .onyx-insight-card,
+html[data-material='solid'] .onyx-profile .profile-shell,
+html[data-material='solid'] .queue-panel,
+html[data-material='solid'] .eq-panel,
+html[data-material='solid'] .onyx-pop {
+  background: var(--onyx-solid-surface) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: inset 0 1px 0 var(--onyx-solid-hi), var(--onyx-solid-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='solid'] .onyx-pop {
+  box-shadow: inset 0 1px 0 var(--onyx-solid-hi), 0 26px 60px -24px rgba(0, 0, 0, 0.6) !important;
+}
+html[data-material='solid'] .onyx-stat-card:hover {
+  box-shadow: inset 0 1px 0 var(--onyx-solid-hi), var(--onyx-solid-shadow) !important;
+}
+html[data-material='solid'] .onyx-stat-icon {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+}
+html[data-material='solid'] .onyx-profile .profile-avatar {
+  box-shadow:
+    0 14px 28px -16px rgba(0, 0, 0, 0.7),
+    0 0 0 5px var(--onyx-solid-surface),
+    0 0 0 6px var(--onyx-solid-border-strong) !important;
+}
+
+html[data-material='solid'] .onyx-sidebar .nav-glyph {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+}
+html[data-material='solid'] .onyx-sidebar .app-nav-item--active,
+html[data-material='solid'] .onyx-sidebar .app-nav-item--active:hover {
+  background: color-mix(in srgb, var(--iskorka-accent) 16%, var(--onyx-solid-surface)) !important;
+  border-color: color-mix(in srgb, var(--iskorka-accent) 36%, transparent) !important;
+  box-shadow: none !important;
+  color: var(--iskorka-text) !important;
+}
+html[data-material='solid'] .onyx-sidebar .app-nav-item--active .nav-glyph {
+  background: var(--iskorka-accent) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+html[data-material='solid'] .onyx-sidebar .side-collapse-btn,
+html[data-material='solid'] .onyx-sidebar .side-status-pill,
+html[data-material='solid'] .onyx-player .player-icon-btn,
+html[data-material='solid'] .onyx-player .player-pill-btn {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+}
+html[data-material='solid'] .onyx-player .player-icon-btn:hover:not(:disabled),
+html[data-material='solid'] .onyx-player .player-pill-btn:hover,
+html[data-material='solid'] .onyx-sidebar .side-collapse-btn:hover {
+  color: var(--iskorka-text) !important;
+  background: color-mix(in srgb, var(--onyx-solid-inset) 86%, var(--iskorka-text)) !important;
+  border-color: var(--onyx-solid-border-strong) !important;
+  box-shadow: none !important;
+}
+
+html[data-material='solid'] .onyx-icon-btn,
+html[data-material='solid'] .onyx-ghost-btn,
+html[data-material='solid'] .onyx-soft-btn {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border-strong) !important;
+  box-shadow: inset 0 1px 0 var(--onyx-solid-hi) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='solid'] .onyx-icon-btn:hover:not(:disabled),
+html[data-material='solid'] .onyx-ghost-btn:hover,
+html[data-material='solid'] .onyx-soft-btn:hover {
+  background: color-mix(in srgb, var(--onyx-solid-inset) 86%, var(--iskorka-text)) !important;
+  border-color: var(--onyx-solid-border-strong) !important;
+  box-shadow: none !important;
+}
+html[data-material='solid'] .topbar-nav-cluster {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+}
+html[data-material='solid'] .topbar-nav-cluster .onyx-icon-btn {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-material='solid'] .topbar-nav-cluster .onyx-icon-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--onyx-solid-inset) 80%, var(--iskorka-text)) !important;
+}
+html[data-material='solid'] .onyx-search-input {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border-strong) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='solid'] .onyx-search-input:focus {
+  background: var(--onyx-solid-surface) !important;
+  border-color: color-mix(in srgb, var(--iskorka-accent) 70%, transparent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--iskorka-accent) 36%, transparent) !important;
+}
+html[data-material='solid'] .onyx-meta-chip {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='solid'] .onyx-meta-chip--live {
+  background: color-mix(in srgb, var(--iskorka-accent) 12%, var(--onyx-solid-surface)) !important;
+  border-color: color-mix(in srgb, var(--iskorka-accent) 38%, transparent) !important;
+}
+html[data-material='solid'] .onyx-cta.app-cta,
+html[data-material='solid'] .onyx-player .app-play-btn {
+  background: var(--iskorka-accent) !important;
+  border-color: color-mix(in srgb, var(--iskorka-accent) 68%, #fff) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), var(--onyx-solid-shadow) !important;
+}
+html[data-material='solid'] .onyx-cta.app-cta:hover,
+html[data-material='solid'] .onyx-player .app-play-btn:hover:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), var(--onyx-solid-shadow) !important;
+}
+html[data-material='solid'] .onyx-player .player-progress-fill,
+html[data-material='solid'] .onyx-player .player-volume-fill,
+html[data-material='solid'] .now-progress-fill {
+  box-shadow: none !important;
+}
+html[data-material='solid'] .onyx-player .player-seek-track,
+html[data-material='solid'] .onyx-player .player-volume-track,
+html[data-material='solid'] .now-progress {
+  background: var(--onyx-solid-inset) !important;
+  box-shadow: none !important;
+}
+
+html[data-material='solid'] .onyx-settings > div:first-child,
+html[data-material='solid'] .onyx-settings section,
+html[data-material='solid'] .iskorka-page [class*='bg-[#12101a]'],
+html[data-material='solid'] .iskorka-page [class*='bg-[#181426]'] {
+  background: var(--onyx-solid-surface) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: inset 0 1px 0 var(--onyx-solid-hi), var(--onyx-solid-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-material='solid'] .iskorka-page [class*='bg-[#0b0a10]'],
+html[data-material='solid'] .iskorka-page [class*='bg-[#0b0912]'],
+html[data-material='solid'] .onyx-settings [class*='bg-[#0b0912]'],
+html[data-material='solid'] .onyx-settings [class*='bg-[#110e1b]'],
+html[data-material='solid'] .onyx-settings .studio-block,
+html[data-material='solid'] .onyx-settings .studio-material-card,
+html[data-material='solid'] .onyx-settings .studio-preset,
+html[data-material='solid'] .onyx-settings .studio-backdrop {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+}
+html[data-material='solid'] .onyx-settings .studio-block.is-selected,
+html[data-material='solid'] .onyx-settings .studio-material-card.is-selected,
+html[data-material='solid'] .onyx-settings .studio-preset.is-selected,
+html[data-material='solid'] .onyx-settings .studio-backdrop.is-selected,
+html[data-material='solid'] .onyx-settings .studio-finish.is-selected {
+  background: color-mix(in srgb, var(--iskorka-accent) 16%, var(--onyx-solid-surface)) !important;
+  border-color: color-mix(in srgb, var(--iskorka-accent) 46%, transparent) !important;
+  box-shadow: none !important;
+}
+html[data-material='solid'] .iskorka-page input[type='text'],
+html[data-material='solid'] .iskorka-page input[type='search'],
+html[data-material='solid'] .iskorka-page input[type='number'],
+html[data-material='solid'] .iskorka-page input[type='password'],
+html[data-material='solid'] .iskorka-page select,
+html[data-material='solid'] .iskorka-page textarea,
+html[data-material='solid'] .onyx-settings input[type='text'],
+html[data-material='solid'] .onyx-settings input[type='number'],
+html[data-material='solid'] .onyx-settings input[type='password'],
+html[data-material='solid'] .onyx-settings select,
+html[data-material='solid'] .onyx-settings textarea {
+  background: var(--onyx-solid-inset) !important;
+  border-color: var(--onyx-solid-border) !important;
+  box-shadow: none !important;
+}
+
+/* Фоновая сцена под материалы: матовый — спокойнее, металл — техничнее */
+html[data-material='solid'] .app-starfield {
+  opacity: 0.22 !important;
+}
+html[data-material='solid'] .app-artwork-ambient {
+  filter: blur(120px) saturate(118%) !important;
+}
+html[data-material='metallic'] .app-starfield {
+  opacity: 0.38 !important;
+}

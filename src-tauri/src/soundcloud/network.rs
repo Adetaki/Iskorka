@@ -1,9 +1,10 @@
 use crate::library::storage;
 use reqwest::{Client, Response};
+use serde::Serialize;
 use std::fs;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-const MAX_ATTEMPTS: usize = 3;
+const MAX_ATTEMPTS: usize = 4;
 
 pub async fn build_http_client(proxy_url: Option<&str>) -> Result<Client, String> {
     let mut builder = Client::builder()
@@ -12,9 +13,12 @@ pub async fn build_http_client(proxy_url: Option<&str>) -> Result<Client, String
         .no_gzip()
         .no_brotli()
         .no_deflate()
-        .pool_max_idle_per_host(0)
-        .connect_timeout(Duration::from_secs(6))
-        .timeout(Duration::from_secs(60));
+        .pool_max_idle_per_host(8)
+        .pool_idle_timeout(Duration::from_secs(30))
+        .tcp_keepalive(Duration::from_secs(30))
+        .tcp_nodelay(true)
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(45));
 
     let effective_proxy = proxy_url
         .map(|s| s.trim().to_string())
@@ -26,9 +30,12 @@ pub async fn build_http_client(proxy_url: Option<&str>) -> Result<Client, String
         });
 
     if let Some(p_url) = effective_proxy {
-        let proxy = reqwest::Proxy::all(&p_url)
-            .map_err(|e| format!("Неверный формат адреса прокси ({}): {}", p_url, e))?;
-        builder = builder.proxy(proxy);
+        let validated = crate::security::validate_proxy_url(&p_url)?;
+        if !validated.is_empty() && !validated.eq_ignore_ascii_case("direct") {
+            let proxy = reqwest::Proxy::all(&validated)
+                .map_err(|e| format!("Неверный формат адреса прокси ({}): {}", validated, e))?;
+            builder = builder.proxy(proxy);
+        }
     }
 
     builder
@@ -58,6 +65,22 @@ async fn read_body(resp: Response) -> Result<(u16, Vec<u8>), String> {
     Ok((status, bytes.to_vec()))
 }
 
+/// Задержка перед повтором с экспоненциальным ростом и небольшим джиттером.
+fn retry_delay(attempt: usize) -> Duration {
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+
+    let base_ms = 250u64.saturating_mul(1u64 << attempt.min(3));
+    let mut hasher = RandomState::new().build_hasher();
+    let now_nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    hasher.write_u64(now_nanos);
+    let jitter = hasher.finish() % 150;
+    Duration::from_millis(base_ms.min(2500) + jitter)
+}
+
 pub async fn fetch_bytes(
     client: &Client,
     url: &str,
@@ -74,10 +97,19 @@ pub async fn fetch_bytes(
             .header("Origin", "https://soundcloud.com");
 
         match req.send().await {
-            Ok(resp) => match read_body(resp).await {
-                Ok((status, buffer)) => return Ok((status, buffer)),
-                Err(e) => last_error = e,
-            },
+            Ok(resp) => {
+                match read_body(resp).await {
+                    Ok((status, buffer)) => {
+                        // 5xx отдаём на повтор, если попытки ещё остались
+                        if status >= 500 && attempt + 1 < MAX_ATTEMPTS {
+                            last_error = format!("Сервер вернул HTTP {}", status);
+                        } else {
+                            return Ok((status, buffer));
+                        }
+                    }
+                    Err(e) => last_error = e,
+                }
+            }
             Err(e) => {
                 if e.is_connect() {
                     return Err(format!(
@@ -95,13 +127,74 @@ pub async fn fetch_bytes(
         }
 
         if attempt + 1 < MAX_ATTEMPTS {
-            tokio::time::sleep(Duration::from_millis(350)).await;
+            tokio::time::sleep(retry_delay(attempt)).await;
         }
     }
 
     Err(last_error)
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct EndpointDiagnostic {
+    pub name: String,
+    pub url: String,
+    pub ok: bool,
+    pub status: Option<u16>,
+    pub latency_ms: Option<u64>,
+    pub error: Option<String>,
+}
+
+/// Проверяет ключевые хосты SoundCloud через текущий клиент (с учётом прокси).
+pub async fn diagnose_endpoints(client: &Client) -> Vec<EndpointDiagnostic> {
+    let endpoints: [(&str, &str); 6] = [
+        ("SoundCloud API", "https://api-v2.soundcloud.com/"),
+        ("SoundCloud Web", "https://soundcloud.com/"),
+        ("CDN (sndcdn)", "https://i1.sndcdn.com/"),
+        (
+            "Playback (media-streaming)",
+            "https://playback.media-streaming.soundcloud.cloud/",
+        ),
+        ("YouTube Music", "https://music.youtube.com/"),
+        ("YouTube CDN", "https://i.ytimg.com/"),
+    ];
+
+    let mut results = Vec::new();
+    for (name, url) in endpoints {
+        let started = Instant::now();
+        match client
+            .get(url)
+            .header("Accept", "*/*")
+            .timeout(Duration::from_secs(6))
+            .send()
+            .await
+        {
+            Ok(resp) => {
+                let status = resp.status().as_u16();
+                results.push(EndpointDiagnostic {
+                    name: name.to_string(),
+                    url: url.to_string(),
+                    ok: status < 500,
+                    status: Some(status),
+                    latency_ms: Some(started.elapsed().as_millis() as u64),
+                    error: None,
+                });
+            }
+            Err(e) => {
+                results.push(EndpointDiagnostic {
+                    name: name.to_string(),
+                    url: url.to_string(),
+                    ok: false,
+                    status: None,
+                    latency_ms: Some(started.elapsed().as_millis() as u64),
+                    error: Some(e.to_string()),
+                });
+            }
+        }
+    }
+    results
+}
+
+#[allow(dead_code)]
 pub async fn is_playback_reachable(client: &Client) -> bool {
     let url = "https://playback.media-streaming.soundcloud.cloud/";
     client
@@ -122,5 +215,5 @@ pub fn load_saved_proxy() -> String {
 
 pub fn save_proxy(proxy: &str) {
     let path = storage::get_base_dir().join("proxy_config.txt");
-    let _ = fs::write(path, proxy);
+    let _ = storage::atomic_write(&path, proxy.trim().as_bytes());
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { convertFileSrc } from '@tauri-apps/api/core';
+import { pickImageAsDataUrl } from '../lib/tauri';
 import {
   Plus,
   Play,
@@ -13,14 +13,16 @@ import {
   Trash2,
   X,
   RotateCcw,
-} from 'lucide-react';
+} from '../components/ui/onyx-icons';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { THEME_PRESETS, useThemeStore } from '../store/useThemeStore';
 import { TrackRow } from '../components/tracks/TrackRow';
 import { Track } from '../types/track';
+import { useT } from '../i18n';
 
 export function PlaylistsPage() {
+  const t = useT();
   const {
     offlineTracks,
     localTracks,
@@ -44,7 +46,7 @@ export function PlaylistsPage() {
   const palette =
     activeTheme === 'custom'
       ? customPalette
-      : THEME_PRESETS.find((t) => t.id === activeTheme)?.palette ?? THEME_PRESETS[0].palette;
+      : THEME_PRESETS.find((th) => th.id === activeTheme)?.palette ?? THEME_PRESETS[0].palette;
 
   const [selectedId, setSelectedId] = useState<string>('offline-cache');
   const [isCreatingOpen, setIsCreatingOpen] = useState(false);
@@ -59,23 +61,23 @@ export function PlaylistsPage() {
 
   const trackMap = useMemo(() => {
     const map = new Map<string, Track>();
-    Object.values(savedTracksMeta).forEach((t) => map.set(t.id, t));
-    localTracks.forEach((t) => map.set(t.id, t));
-    offlineTracks.forEach((t) => map.set(t.id, t));
+    Object.values(savedTracksMeta).forEach((tr) => map.set(tr.id, tr));
+    localTracks.forEach((tr) => map.set(tr.id, tr));
+    offlineTracks.forEach((tr) => map.set(tr.id, tr));
     return map;
   }, [offlineTracks, localTracks, savedTracksMeta]);
 
   const getPlaylistCover = (playlistId: string, tracks: Track[]) => {
     if (playlistCovers[playlistId]) return playlistCovers[playlistId];
-    return tracks.find((t) => t.artwork_url)?.artwork_url ?? null;
+    return tracks.find((tr) => tr.artwork_url)?.artwork_url ?? null;
   };
 
   const activePlaylist = useMemo(() => {
     if (selectedId === 'offline-cache') {
       return {
         id: 'offline-cache',
-        name: 'Оффлайн-кэш',
-        subtitle: 'Скачанные треки без интернета',
+        name: t('playlists.offlineTitle'),
+        subtitle: t('playlists.offlineSubtitle'),
         isSystem: true,
         tracks: offlineTracks,
         coverUrl: getPlaylistCover('offline-cache', offlineTracks),
@@ -87,8 +89,8 @@ export function PlaylistsPage() {
     if (!found) {
       return {
         id: 'offline-cache',
-        name: 'Оффлайн-кэш',
-        subtitle: 'Скачанные треки без интернета',
+        name: t('playlists.offlineTitle'),
+        subtitle: t('playlists.offlineSubtitle'),
         isSystem: true,
         tracks: offlineTracks,
         coverUrl: getPlaylistCover('offline-cache', offlineTracks),
@@ -100,17 +102,18 @@ export function PlaylistsPage() {
     const resolvedTracks = found.track_ids
       .filter((id) => !hiddenIds.has(id))
       .map((id) => trackMap.get(id))
-      .filter((t): t is Track => Boolean(t));
+      .filter((tr): tr is Track => Boolean(tr));
 
     return {
       id: found.id,
       name: found.name,
-      subtitle: 'Пользовательский плейлист',
+      subtitle: t('playlists.userPlaylist'),
       isSystem: false,
       tracks: resolvedTracks,
       coverUrl: getPlaylistCover(found.id, resolvedTracks),
       hasCustomCover: Boolean(playlistCovers[found.id]),
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     selectedId,
     visiblePlaylists,
@@ -118,16 +121,17 @@ export function PlaylistsPage() {
     trackMap,
     playlistCovers,
     removedTrackIdsByPlaylist,
+    t,
   ]);
 
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return activePlaylist.tracks;
     return activePlaylist.tracks.filter(
-      (t) =>
-        t.title.toLowerCase().includes(q) ||
-        t.artist.toLowerCase().includes(q) ||
-        t.album.toLowerCase().includes(q)
+      (tr) =>
+        tr.title.toLowerCase().includes(q) ||
+        tr.artist.toLowerCase().includes(q) ||
+        tr.album.toLowerCase().includes(q)
     );
   }, [activePlaylist.tracks, searchQuery]);
 
@@ -151,11 +155,17 @@ export function PlaylistsPage() {
   const handlePickCover = async (playlistId: string) => {
     const selected = await open({
       multiple: false,
-      title: 'Выбери обложку плейлиста',
-      filters: [{ name: 'Изображения', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+      title: t('playlists.pickCoverTitle'),
+      filters: [
+        { name: t('playlists.pickCoverFilter'), extensions: ['png', 'jpg', 'jpeg', 'webp'] },
+      ],
     });
     if (!selected || typeof selected !== 'string') return;
-    setPlaylistCover(playlistId, convertFileSrc(selected));
+    try {
+      setPlaylistCover(playlistId, await pickImageAsDataUrl(selected));
+    } catch (e) {
+      console.error('Не удалось установить обложку плейлиста:', e);
+    }
   };
 
   const handleDeletePlaylist = (playlistId: string) => {
@@ -174,11 +184,18 @@ export function PlaylistsPage() {
 
   const libraryPool = useMemo(() => {
     const list = [...offlineTracks, ...localTracks];
-    if (currentTrack && !list.some((t) => t.id === currentTrack.id)) {
+    if (currentTrack && !list.some((tr) => tr.id === currentTrack.id)) {
       list.unshift(currentTrack);
     }
     return list;
   }, [offlineTracks, localTracks, currentTrack]);
+
+  const tracksCountLabel =
+    filteredTracks.length === 1
+      ? t('playlists.tracksOne')
+      : filteredTracks.length >= 2 && filteredTracks.length <= 4
+        ? t('playlists.tracksFew')
+        : t('playlists.tracksMany');
 
   return (
     <div className="space-y-4 min-w-0">
@@ -197,7 +214,7 @@ export function PlaylistsPage() {
           }`}
         >
           <HardDriveDownload className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>Оффлайн-кэш</span>
+          <span>{t('playlists.offlineTitle')}</span>
           <span className="text-[10px] text-zinc-400">{offlineTracks.length}</span>
         </button>
 
@@ -233,7 +250,7 @@ export function PlaylistsPage() {
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="Название..."
+              placeholder={t('playlists.namePlaceholder')}
               autoFocus
               className="w-40 px-3 py-1.5 rounded-full bg-[#12101a] border border-purple-400/50 text-xs text-white placeholder:text-zinc-500 focus:outline-none"
             />
@@ -241,7 +258,7 @@ export function PlaylistsPage() {
               type="submit"
               disabled={!newName.trim() || creating}
               className="p-1.5 rounded-full bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white transition"
-              title="Создать"
+              title={t('playlists.create')}
             >
               <Check className="w-3.5 h-3.5" />
             </button>
@@ -252,7 +269,7 @@ export function PlaylistsPage() {
                 setNewName('');
               }}
               className="p-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white transition"
-              title="Отмена"
+              title={t('common.cancel')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -264,7 +281,7 @@ export function PlaylistsPage() {
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-dashed border-white/20 text-xs font-semibold text-zinc-300 hover:text-white transition"
           >
             <Plus className="w-3.5 h-3.5 text-purple-400" />
-            <span>Новый плейлист</span>
+            <span>{t('playlists.newPlaylist')}</span>
           </button>
         )}
       </div>
@@ -283,7 +300,7 @@ export function PlaylistsPage() {
           <button
             type="button"
             onClick={() => void handlePickCover(activePlaylist.id)}
-            title="Сменить обложку плейлиста"
+            title={t('playlists.changeCover')}
             className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-white/15 bg-white/[0.04] shrink-0 group"
           >
             {activePlaylist.coverUrl ? (
@@ -317,12 +334,7 @@ export function PlaylistsPage() {
               {activePlaylist.name}
             </h2>
             <div className="text-xs text-zinc-400 mt-0.5">
-              {filteredTracks.length}{' '}
-              {filteredTracks.length === 1
-                ? 'трек'
-                : filteredTracks.length >= 2 && filteredTracks.length <= 4
-                ? 'трека'
-                : 'треков'}
+              {filteredTracks.length} {tracksCountLabel}
             </div>
           </div>
         </div>
@@ -337,17 +349,17 @@ export function PlaylistsPage() {
               }
             }}
             disabled={filteredTracks.length === 0}
-            className="px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-xs font-bold text-white flex items-center gap-1.5 shadow-[0_6px_20px_rgba(168,85,247,0.4)] transition"
+            className="px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-xs font-bold text-white flex items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.45)] transition"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
-            <span>Слушать</span>
+            <span>{t('playlists.listen')}</span>
           </button>
 
           <button
             type="button"
             onClick={handleShufflePlaylist}
             disabled={filteredTracks.length === 0}
-            title="Перемешать плейлист"
+            title={t('playlists.shuffleTitle')}
             className="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-40 border border-white/10 text-zinc-200 transition"
           >
             <Shuffle className="w-3.5 h-3.5" />
@@ -364,7 +376,7 @@ export function PlaylistsPage() {
               }`}
             >
               <FolderPlus className="w-3.5 h-3.5 text-purple-300" />
-              <span>{showAddPicker ? 'Готово' : 'Добавить треки'}</span>
+              <span>{showAddPicker ? t('playlists.done') : t('playlists.addTracks')}</span>
             </button>
           )}
 
@@ -372,7 +384,7 @@ export function PlaylistsPage() {
             <button
               type="button"
               onClick={() => setPlaylistCover(activePlaylist.id, null)}
-              title="Сбросить обложку"
+              title={t('playlists.resetCover')}
               className="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-zinc-400 hover:text-white transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -383,7 +395,7 @@ export function PlaylistsPage() {
             <button
               type="button"
               onClick={() => handleDeletePlaylist(activePlaylist.id)}
-              title="Удалить плейлист"
+              title={t('playlists.delete')}
               className="p-2 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 transition"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -396,7 +408,7 @@ export function PlaylistsPage() {
       {showAddPicker && !activePlaylist.isSystem && (
         <div className="rounded-3xl bg-[#12101a] border border-purple-500/30 p-4 space-y-2.5 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-white">Добавить из медиатеки или текущего трека</span>
+            <span className="text-xs font-bold text-white">{t('playlists.addFromLibrary')}</span>
             <button
               type="button"
               onClick={() => setShowAddPicker(false)}
@@ -407,26 +419,23 @@ export function PlaylistsPage() {
           </div>
 
           {libraryPool.length === 0 ? (
-            <p className="text-xs text-zinc-500">
-              Пока нет локальных или скачанных треков — добавляй треки правой кнопкой мыши прямо из
-              Поиска.
-            </p>
+            <p className="text-xs text-zinc-500">{t('playlists.noLocalTracks')}</p>
           ) : (
             <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
-              {libraryPool.map((t) => {
-                const alreadyIn = activePlaylist.tracks.some((pt) => pt.id === t.id);
+              {libraryPool.map((tr) => {
+                const alreadyIn = activePlaylist.tracks.some((pt) => pt.id === tr.id);
                 return (
                   <div
-                    key={t.id}
+                    key={tr.id}
                     className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-[#0b0a10] border border-white/5 min-w-0"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-zinc-100 truncate">{t.title}</div>
-                      <div className="text-[11px] text-zinc-500 truncate">{t.artist}</div>
+                      <div className="text-xs font-semibold text-zinc-100 truncate">{tr.title}</div>
+                      <div className="text-[11px] text-zinc-500 truncate">{tr.artist}</div>
                     </div>
                     <button
                       type="button"
-                      onClick={() => void addToPlaylist(activePlaylist.id, t.id, t)}
+                      onClick={() => void addToPlaylist(activePlaylist.id, tr.id, tr)}
                       disabled={alreadyIn}
                       className={`px-3 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 transition shrink-0 ${
                         alreadyIn
@@ -437,12 +446,12 @@ export function PlaylistsPage() {
                       {alreadyIn ? (
                         <>
                           <Check className="w-3 h-3" />
-                          <span>В плейлисте</span>
+                          <span>{t('playlists.inPlaylist')}</span>
                         </>
                       ) : (
                         <>
                           <Plus className="w-3 h-3" />
-                          <span>Добавить</span>
+                          <span>{t('playlists.add')}</span>
                         </>
                       )}
                     </button>
@@ -457,11 +466,11 @@ export function PlaylistsPage() {
       {/* Список треков */}
       {filteredTracks.length === 0 ? (
         <div className="rounded-3xl bg-[#12101a]/50 border border-dashed border-white/10 py-8 px-4 text-center space-y-1.5">
-          <p className="text-sm font-semibold text-zinc-300">В плейлисте пока нет треков</p>
+          <p className="text-sm font-semibold text-zinc-300">{t('playlists.empty')}</p>
           <p className="text-xs text-zinc-500">
             {activePlaylist.isSystem
-              ? 'Скачивай треки из SoundCloud — они автоматически появятся здесь для оффлайн-прослушивания.'
-              : 'Нажми «Добавить треки» выше или кликни правой кнопкой по любому треку в Поиске.'}
+              ? t('playlists.emptySystemHint')
+              : t('playlists.emptyUserHint')}
           </p>
         </div>
       ) : (
@@ -476,7 +485,7 @@ export function PlaylistsPage() {
                   type="button"
                   onClick={() => removeTrackFromPlaylist(activePlaylist.id, track.id)}
                   className="p-2.5 rounded-xl bg-white/[0.03] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-zinc-400 hover:text-rose-300 transition shrink-0"
-                  title="Убрать из плейлиста"
+                  title={t('playlists.removeTrack')}
                 >
                   <X className="w-4 h-4" />
                 </button>

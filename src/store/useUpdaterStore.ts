@@ -36,7 +36,7 @@ const getInitialAutoCheck = (): boolean => {
 };
 
 export const useUpdaterStore = create<UpdaterState>((set, get) => ({
-  currentVersion: '1.1.2',
+  currentVersion: '1.3.0',
   autoCheck: getInitialAutoCheck(),
   status: 'idle',
   availableUpdate: null,

@@ -4,7 +4,7 @@ export interface Track {
   artist: string;
   album: string;
   duration: number;
-  source: 'local' | 'offline' | 'soundcloud';
+  source: 'local' | 'offline' | 'soundcloud' | 'youtube' | 'yandex';
   file_path: string | null;
   stream_url: string | null;
   artwork_url: string | null;
