@@ -1,44 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import {
   Play,
-  Pause,
-  Shuffle,
   Heart,
-  Waves,
-  Sparkles,
   Music,
   Loader2,
-  ImagePlus,
   ListMusic,
-  History,
   Library,
   Moon,
-} from 'lucide-react';
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  Search,
+  Radio,
+} from '../components/ui/onyx-icons';
 import { PageId, Track } from '../types/track';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { usePlayerStore } from '../store/usePlayerStore';
-import { useProfileStore } from '../store/useProfileStore';
-import { THEME_PRESETS, useThemeStore } from '../store/useThemeStore';
-import twilightFallback from '../assets/twilight-peek.jpg';
-import iskorkaLogo from '../assets/iskorka-logo.jpg';
+import { useT } from '../i18n';
+import { TwilightMascot } from '../components/ui/TwilightMascot';
 
-function formatTime(sec: number) {
-  if (!sec || isNaN(sec)) return '0:00';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s < 10 ? '0' : ''}${s}`;
-}
-
-function getTimeGreeting(date = new Date()): string {
-  const hour = date.getHours();
-
-  if (hour >= 5 && hour < 12) return 'Доброе утро,';
-  if (hour >= 12 && hour < 17) return 'Добрый день,';
-  if (hour >= 17 && hour < 23) return 'Добрый вечер,';
-  return 'Доброй ночи,';
-}
-
-interface ForYouCardItem {
+interface ShelfCard {
   id: string;
   title: string;
   subtitle: string;
@@ -50,7 +31,131 @@ interface ForYouCardItem {
   onOpen: () => void;
 }
 
+interface ShelfProps {
+  title: string;
+  hudIndex: string;
+  hudCode: string;
+  count?: number;
+  onSeeAll?: () => void;
+  children: React.ReactNode;
+}
+
+function Shelf({ title, hudIndex, hudCode, count, onSeeAll, children }: ShelfProps) {
+  const t = useT();
+  const rowRef = useRef<HTMLDivElement | null>(null);
+
+  const scroll = (direction: -1 | 1) => {
+    rowRef.current?.scrollBy({ left: direction * 560, behavior: 'smooth' });
+  };
+
+  return (
+    <section className="shelf space-y-3.5">
+      <div className="shelf-head flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="shelf-kicker">
+            <span className="hud-label hud-label--dim">{hudIndex}</span>
+            <span className="hud-rule-line" aria-hidden />
+            <span className="hud-label">{hudCode}</span>
+            {typeof count === 'number' && (
+              <span className="shelf-count">[{String(count).padStart(2, '0')}]</span>
+            )}
+          </div>
+          <h2 className="shelf-title">{title}</h2>
+        </div>
+        <div className="shelf-tools flex items-center gap-2">
+          {onSeeAll && (
+            <button type="button" onClick={onSeeAll} className="shelf-link">
+              {t('home.seeAll')}
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <button type="button" onClick={() => scroll(-1)} aria-label="←" className="shelf-arrow">
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => scroll(1)} aria-label="→" className="shelf-arrow">
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={rowRef}
+        className="shelf-row flex gap-4 overflow-x-auto iskorka-scroll-x pb-1 -mx-1 px-1 scroll-smooth"
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function MediaCard({ card, index }: { card: ShelfCard; index: number }) {
+  return (
+    <div className="group relative w-[176px] shrink-0 iskorka-card media-card rounded-[22px]">
+      <button type="button" onClick={card.onOpen} className="block w-full text-left">
+        <div
+          className="iskorka-card-art media-card-art relative aspect-square rounded-[22px] overflow-hidden border border-white/[0.08] bg-[#0d0d12] shadow-[0_14px_34px_-20px_rgba(0,0,0,0.95)]"
+          style={!card.cover && card.gradient ? { background: card.gradient } : undefined}
+        >
+          {card.cover ? (
+            <img
+              src={card.cover}
+              alt={card.title}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            />
+          ) : (
+            <>
+              {card.glowColor && (
+                <span
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background: `radial-gradient(circle at 78% 20%, ${card.glowColor}, transparent 66%)`,
+                  }}
+                />
+              )}
+              <span className="absolute right-3.5 top-3 text-white/[0.16] group-hover:text-white/[0.24] transition-colors">
+                {card.waterIcon === 'heart' && <Heart className="w-11 h-11 fill-current" />}
+                {card.waterIcon === 'library' && <Library className="w-11 h-11" />}
+                {card.waterIcon === 'moon' && <Moon className="w-11 h-11 fill-current" />}
+                {card.waterIcon === 'playlist' && <ListMusic className="w-11 h-11" />}
+                {!card.waterIcon && <Music className="w-11 h-11" />}
+              </span>
+            </>
+          )}
+
+          <span className="media-card-index hud-label">{String(index + 1).padStart(2, '0')}</span>
+          <span className="media-card-glare" aria-hidden />
+          <span className="media-card-scan" aria-hidden />
+          <span className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors" />
+
+          <span
+            role="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation();
+              card.onPlay();
+            }}
+            className="media-card-play absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full flex items-center justify-center opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"
+          >
+            <Play className="w-4 h-4 fill-current ml-0.5" />
+          </span>
+        </div>
+
+        <div className="mt-2.5 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[13px] font-semibold text-white truncate leading-tight">
+              {card.title}
+            </div>
+            <div className="text-[11px] text-[var(--iskorka-muted)] truncate mt-1">{card.subtitle}</div>
+          </div>
+          <span className="media-card-tick" aria-hidden />
+        </div>
+      </button>
+    </div>
+  );
+}
+
 export function HomePage({ onNavigate }: { onNavigate: (p: PageId) => void }) {
+  const t = useT();
   const {
     favorites,
     playlists,
@@ -58,183 +163,16 @@ export function HomePage({ onNavigate }: { onNavigate: (p: PageId) => void }) {
     playlistCovers,
     savedTracksMeta,
     allAvailableTracks,
-    toggleFavorite,
   } = useLibraryStore();
 
-  const {
-    currentTrack,
-    isPlaying,
-    currentTime,
-    duration,
-    history,
-    playTrack,
-    togglePlay,
-    startMyWave,
-    isWaveLoading,
-  } = usePlayerStore();
-
-  const { profile, setBannerFromFile } = useProfileStore();
-  const { activeTheme, customPalette } = useThemeStore();
-
-  const bannerInputRef = useRef<HTMLInputElement | null>(null);
-
-  const currentPalette =
-    activeTheme === 'custom'
-      ? customPalette
-      : THEME_PRESETS.find((t) => t.id === activeTheme)?.palette ?? THEME_PRESETS[0].palette;
+  const { history, currentTrack, playTrack, startMyWave, isWaveLoading } = usePlayerStore();
 
   const availableTracks = useMemo(() => allAvailableTracks(), [allAvailableTracks]);
-
-  const activeWidgetTrack: Track | null =
-    currentTrack ?? history[0]?.track ?? availableTracks[0] ?? null;
-  const isWidgetTrackPlaying = Boolean(
-    currentTrack && activeWidgetTrack?.id === currentTrack.id && isPlaying
-  );
-  const isWidgetFav = activeWidgetTrack ? favorites.includes(activeWidgetTrack.id) : false;
-
-  const widgetProgress =
-    currentTrack && activeWidgetTrack?.id === currentTrack.id && duration > 0
-      ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
-      : 0;
-
-  const handleShuffleStart = () => {
-    const pool = availableTracks.length > 0 ? availableTracks : history.map((h) => h.track);
-    if (pool.length === 0) {
-      void startMyWave();
-      return;
-    }
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    void playTrack(shuffled[0], shuffled);
-  };
-
-  const handlePlayFavorites = () => {
-    const map = new Map<string, Track>();
-    for (const t of availableTracks) map.set(t.id, t);
-    for (const [id, t] of Object.entries(savedTracksMeta)) map.set(id, t);
-
-    const favTracks = favorites.map((id) => map.get(id)).filter((t): t is Track => Boolean(t));
-    if (favTracks.length > 0) {
-      void playTrack(favTracks[0], favTracks);
-    } else {
-      onNavigate('favorites');
-    }
-  };
 
   const visiblePlaylists = useMemo(
     () => playlists.filter((p) => !deletedPlaylistIds.includes(p.id)),
     [playlists, deletedPlaylistIds]
   );
-
-  const forYouCards = useMemo<ForYouCardItem[]>(() => {
-    const cards: ForYouCardItem[] = [
-      {
-        id: 'fav-mix',
-        title: 'Твои любимые треки',
-        subtitle: `Плейлист • ${favorites.length} треков`,
-        gradient: 'linear-gradient(135deg, #3b0d2c 0%, #1d0c24 52%, #0f0a16 100%)',
-        glowColor: 'rgba(244, 63, 94, 0.35)',
-        waterIcon: 'heart',
-        onPlay: handlePlayFavorites,
-        onOpen: () => onNavigate('favorites'),
-      },
-      {
-        id: 'iskra-wave',
-        title: 'Искра',
-        subtitle: 'Персональный микс',
-        cover: currentTrack?.artwork_url || iskorkaLogo,
-        onPlay: () => void startMyWave(),
-        onOpen: () => void startMyWave(),
-      },
-    ];
-
-    const playlistGradients = [
-      {
-        gradient: 'linear-gradient(135deg, #172347 0%, #12132b 55%, #0b0a14 100%)',
-        glowColor: 'rgba(99, 102, 241, 0.34)',
-      },
-      {
-        gradient: 'linear-gradient(135deg, #103236 0%, #0e1d26 55%, #0a0c14 100%)',
-        glowColor: 'rgba(20, 184, 166, 0.32)',
-      },
-    ];
-
-    visiblePlaylists.slice(0, 2).forEach((pl, idx) => {
-      const plTracks = pl.track_ids
-        .map((id) => savedTracksMeta[id] || availableTracks.find((t) => t.id === id))
-        .filter((t): t is Track => Boolean(t));
-
-      const customCover = playlistCovers[pl.id] || null;
-      const style = playlistGradients[idx % playlistGradients.length];
-
-      cards.push({
-        id: pl.id,
-        title: pl.name,
-        subtitle: `Плейлист • ${pl.track_ids.length} треков`,
-        cover: customCover,
-        gradient: style.gradient,
-        glowColor: style.glowColor,
-        waterIcon: 'playlist',
-        onPlay: () => {
-          if (plTracks.length > 0) {
-            void playTrack(plTracks[0], plTracks);
-          } else {
-            onNavigate('playlists');
-          }
-        },
-        onOpen: () => onNavigate('playlists'),
-      });
-    });
-
-    if (cards.length < 3) {
-      cards.push({
-        id: 'local-lib',
-        title: 'Моя медиатека',
-        subtitle: `Локально • ${availableTracks.length} треков`,
-        gradient: 'linear-gradient(135deg, #17254a 0%, #11142c 55%, #0a0913 100%)',
-        glowColor: 'rgba(59, 130, 246, 0.34)',
-        waterIcon: 'library',
-        onPlay: () => {
-          if (availableTracks.length > 0) {
-            void playTrack(availableTracks[0], availableTracks);
-          } else {
-            onNavigate('library');
-          }
-        },
-        onOpen: () => onNavigate('library'),
-      });
-    }
-
-    if (cards.length < 4) {
-      cards.push({
-        id: 'night-vibe',
-        title: 'Ночной вайб',
-        subtitle: 'Поток под настроение',
-        gradient: 'linear-gradient(135deg, #271547 0%, #160e29 55%, #0b0913 100%)',
-        glowColor: 'rgba(168, 85, 247, 0.36)',
-        waterIcon: 'moon',
-        onPlay: () => void startMyWave(),
-        onOpen: () => onNavigate('ether'),
-      });
-    }
-
-    return cards.slice(0, 4);
-  }, [
-    favorites,
-    savedTracksMeta,
-    availableTracks,
-    currentTrack,
-    visiblePlaylists,
-    playlistCovers,
-  ]);
-
-  const [greeting, setGreeting] = useState(() => getTimeGreeting());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setGreeting(getTimeGreeting());
-    }, 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const recentTracks = useMemo(() => {
     const seen = new Set<string>();
@@ -244,388 +182,295 @@ export function HomePage({ onNavigate }: { onNavigate: (p: PageId) => void }) {
         seen.add(entry.track.id);
         list.push(entry.track);
       }
-      if (list.length >= 8) break;
-    }
-    if (list.length === 0) {
-      return availableTracks.slice(0, 8);
+      if (list.length >= 10) break;
     }
     return list;
-  }, [history, availableTracks]);
+  }, [history]);
 
-  const bannerSrc = profile.bannerUrl || twilightFallback;
+  const recentCards = useMemo<ShelfCard[]>(() => {
+    const cards: ShelfCard[] = recentTracks.map((track) => ({
+      id: track.id,
+      title: track.title,
+      subtitle: track.artist,
+      cover: track.artwork_url,
+      onOpen: () => void playTrack(track, recentTracks),
+      onPlay: () => void playTrack(track, recentTracks),
+    }));
 
-  const handleQuickBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await setBannerFromFile(file);
-    e.target.value = '';
+    // Дополняем ленту плейлистами, если истории ещё мало.
+    for (const pl of visiblePlaylists) {
+      if (cards.length >= 8) break;
+      const plTracks = pl.track_ids
+        .map((id) => savedTracksMeta[id] || availableTracks.find((tr) => tr.id === id))
+        .filter((tr): tr is Track => Boolean(tr));
+      cards.push({
+        id: `recent-${pl.id}`,
+        title: pl.name,
+        subtitle: `${t('home.playlist')} · ${pl.track_ids.length} ${t('nav.tracksCount')}`,
+        cover: playlistCovers[pl.id] ?? plTracks[0]?.artwork_url ?? null,
+        gradient: 'linear-gradient(135deg, #2a2538 0%, #15131d 56%, #0a090e 100%)',
+        glowColor: 'rgba(var(--iskorka-accent-rgb), 0.32)',
+        waterIcon: 'playlist',
+        onOpen: () => onNavigate('playlists'),
+        onPlay: () => {
+          if (plTracks.length > 0) void playTrack(plTracks[0], plTracks);
+          else onNavigate('playlists');
+        },
+      });
+    }
+
+    if (cards.length === 0) {
+      cards.push({
+        id: 'recent-empty',
+        title: t('home.findMusic'),
+        subtitle: t('home.historyEmptyText'),
+        waterIcon: 'library',
+        gradient: 'linear-gradient(135deg, #25222f 0%, #15131c 56%, #0a090d 100%)',
+        glowColor: 'rgba(var(--iskorka-accent-rgb), 0.28)',
+        onOpen: () => onNavigate('ether'),
+        onPlay: () => onNavigate('ether'),
+      });
+    }
+
+    return cards;
+  }, [
+    recentTracks,
+    visiblePlaylists,
+    savedTracksMeta,
+    availableTracks,
+    playlistCovers,
+    playTrack,
+    onNavigate,
+    t,
+  ]);
+
+  const forYouCards = useMemo<ShelfCard[]>(() => {
+    const playlistTracks = (trackIds: string[]) =>
+      trackIds
+        .map((id) => savedTracksMeta[id] || availableTracks.find((tr) => tr.id === id))
+        .filter((tr): tr is Track => Boolean(tr));
+
+    const favTracks = availableTracks.filter((tr) => favorites.includes(tr.id));
+
+    const cards: ShelfCard[] = [
+      {
+        id: 'fav-mix',
+        title: t('home.favMix'),
+        subtitle: `${t('home.playlist')} · ${favorites.length} ${t('nav.tracksCount')}`,
+        cover: favTracks[0]?.artwork_url ?? null,
+        gradient: 'linear-gradient(135deg, #2e283f 0%, #171520 55%, #0b0a10 100%)',
+        glowColor: 'rgba(var(--iskorka-accent-rgb), 0.34)',
+        waterIcon: 'heart',
+        onPlay: () => {
+          if (favTracks.length > 0) void playTrack(favTracks[0], favTracks);
+          else onNavigate('favorites');
+        },
+        onOpen: () => onNavigate('favorites'),
+      },
+      {
+        id: 'iskra-wave',
+        title: t('nav.wave'),
+        subtitle: t('home.personalMix'),
+        cover: currentTrack?.artwork_url ?? null,
+        gradient: 'linear-gradient(135deg, #282c3d 0%, #151823 56%, #0a0b10 100%)',
+        glowColor: 'rgba(var(--iskorka-accent-2-rgb), 0.34)',
+        waterIcon: 'moon',
+        onPlay: () => void startMyWave(),
+        onOpen: () => void startMyWave(),
+      },
+      {
+        id: 'local-lib',
+        title: t('home.myLibrary'),
+        subtitle: `${t('home.local')} · ${availableTracks.length} ${t('nav.tracksCount')}`,
+        cover: availableTracks[0]?.artwork_url ?? null,
+        gradient: 'linear-gradient(135deg, #2a2638 0%, #16141e 56%, #0a090e 100%)',
+        glowColor: 'rgba(var(--iskorka-accent-rgb), 0.3)',
+        waterIcon: 'library',
+        onPlay: () => {
+          if (availableTracks.length > 0) void playTrack(availableTracks[0], availableTracks);
+          else onNavigate('library');
+        },
+        onOpen: () => onNavigate('library'),
+      },
+      ...visiblePlaylists.slice(0, 4).map((pl, idx): ShelfCard => {
+        const plTracks = playlistTracks(pl.track_ids);
+        const palettes = [
+          { gradient: 'linear-gradient(135deg, #2c273c 0%, #16141f 56%, #0a090e 100%)', glow: 'rgba(var(--iskorka-accent-rgb), 0.32)' },
+          { gradient: 'linear-gradient(135deg, #272b3b 0%, #141720 56%, #090a0f 100%)', glow: 'rgba(var(--iskorka-accent-2-rgb), 0.3)' },
+          { gradient: 'linear-gradient(135deg, #2e2836 0%, #17141c 56%, #0b090d 100%)', glow: 'rgba(var(--iskorka-accent-rgb), 0.26)' },
+          { gradient: 'linear-gradient(135deg, #232936 0%, #13161e 56%, #080a0e 100%)', glow: 'rgba(var(--iskorka-accent-2-rgb), 0.26)' },
+        ];
+        const style = palettes[idx % palettes.length];
+        return {
+          id: pl.id,
+          title: pl.name,
+          subtitle: `${t('home.playlist')} · ${pl.track_ids.length} ${t('nav.tracksCount')}`,
+          cover: playlistCovers[pl.id] ?? plTracks[0]?.artwork_url ?? null,
+          gradient: style.gradient,
+          glowColor: style.glow,
+          waterIcon: 'playlist',
+          onPlay: () => {
+            if (plTracks.length > 0) void playTrack(plTracks[0], plTracks);
+            else onNavigate('playlists');
+          },
+          onOpen: () => onNavigate('playlists'),
+        };
+      }),
+    ];
+
+    return cards;
+  }, [
+    favorites,
+    savedTracksMeta,
+    availableTracks,
+    currentTrack,
+    visiblePlaylists,
+    playlistCovers,
+    startMyWave,
+    playTrack,
+    onNavigate,
+    t,
+  ]);
+
+  const heroTitle = t('home.heroTitle');
+  const heroSplit = heroTitle.indexOf(' ');
+  const heroLineOne = heroSplit > 0 ? heroTitle.slice(0, heroSplit) : heroTitle;
+  const heroLineTwo = heroSplit > 0 ? heroTitle.slice(heroSplit + 1) : '';
+
+  const handleHeroPlay = () => {
+    if (recentTracks.length > 0) {
+      void playTrack(recentTracks[0], recentTracks);
+    } else if (availableTracks.length > 0) {
+      void playTrack(availableTracks[0], availableTracks);
+    } else {
+      void startMyWave();
+    }
   };
 
   return (
-    <div className="@container/home space-y-4">
-      <input
-        ref={bannerInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleQuickBannerUpload}
-        className="hidden"
-      />
-
-      {/* Компактный Hero-баннер с container-адаптивом */}
-      <div className="relative rounded-3xl overflow-hidden border border-white/10 min-h-[168px] @[640px]/home:min-h-[190px] flex items-center justify-between gap-4 px-5 @[640px]/home:px-6 py-4 @[640px]/home:py-5 shadow-[0_16px_45px_rgba(0,0,0,0.45)] group">
-        <img
-          src={bannerSrc}
-          alt="Фон главной"
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none transition-transform duration-700 group-hover:scale-[1.02]"
-        />
-
-        <div
-          style={{
-            background: `linear-gradient(95deg, rgba(10, 9, 17, 0.94) 0%, rgba(10, 9, 17, 0.8) 52%, rgba(10, 9, 17, 0.42) 100%)`,
-          }}
-          className="absolute inset-0 pointer-events-none"
-        />
-        <div
-          style={{
-            background: `radial-gradient(circle at 75% 35%, ${currentPalette.accent}38, transparent 62%)`,
-          }}
-          className="absolute inset-0 pointer-events-none"
-        />
-
-        <button
-          type="button"
-          onClick={() => bannerInputRef.current?.click()}
-          title="Поставить свою фотку на фон"
-          className="absolute top-3 right-3 z-20 opacity-0 group-hover:opacity-100 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-[11px] font-medium text-zinc-200 transition"
-        >
-          <ImagePlus className="w-3.5 h-3.5 text-purple-300" />
-          <span>Фон</span>
-        </button>
-
-        {/* Левая часть: Приветствие + кнопки */}
-        <div className="relative z-10 flex-1 min-w-0 space-y-3 my-auto">
-          <div className="space-y-1">
-            <h1 className="text-xl @[420px]/home:text-2xl @[760px]/home:text-3xl font-extrabold tracking-tight text-white leading-tight flex flex-wrap items-baseline gap-x-2">
-              <span>{greeting}</span>
-              <button
-                type="button"
-                onClick={() => onNavigate('profile')}
-                title="Открыть профиль"
-                style={{ color: currentPalette.accentSecondary }}
-                className="hover:underline decoration-2 underline-offset-4 transition truncate max-w-full"
-              >
-                {profile.nickname}
-              </button>
-              <span style={{ color: currentPalette.accentSecondary }}>♡</span>
-            </h1>
-
-            <p className="text-xs @[640px]/home:text-sm text-zinc-300/90 font-medium line-clamp-1">
-              {profile.bio || 'Слушай музыку. Наслаждайся моментом.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => void startMyWave()}
-              disabled={isWaveLoading}
-              className="flex items-center gap-2 px-4 @[640px]/home:px-5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-xs @[640px]/home:text-sm font-bold text-white shadow-[0_6px_22px_rgba(168,85,247,0.45)] hover:scale-[1.02] active:scale-[0.98] transition disabled:opacity-60"
-            >
-              {isWaveLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Play className="w-4 h-4 fill-current" />
-              )}
-              <span>Искра</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShuffleStart}
-              title="Случайный микс из библиотеки"
-              className="iskorka-glass w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 flex items-center justify-center text-white transition hover:scale-105 active:scale-95 shrink-0"
-            >
-              <Shuffle className="w-4 h-4" />
-            </button>
-          </div>
+    <div className="onyx-home space-y-8 pb-8">
+      {/* Editorial hero: крупная типографика, маскот-арт, dot-matrix HUD */}
+      <section className="app-hero onyx-hero relative overflow-hidden rounded-[28px] min-h-[300px] md:min-h-[332px]">
+        <span className="onyx-hero-grid" aria-hidden />
+        <span className="onyx-hero-orb onyx-hero-orb--a" aria-hidden />
+        <span className="onyx-hero-orb onyx-hero-orb--b" aria-hidden />
+        <div className="onyx-hero-art" aria-hidden>
+          <span className="onyx-hero-dots" />
+          <span className="onyx-hero-ring" />
+          <TwilightMascot pose="hero" className="onyx-hero-mascot" />
         </div>
 
-        {/* Правая карточка «Сейчас играет» показывается только когда хватает места в контейнере */}
-        <div className="iskorka-glass hidden @[640px]/home:block relative z-10 w-[275px] @[880px]/home:w-[325px] rounded-2xl bg-[#12101a]/75 backdrop-blur-xl border border-white/15 p-3.5 space-y-2.5 shrink-0 shadow-[0_12px_30px_rgba(0,0,0,0.45)]">
-          <div className="flex items-center justify-between text-[11px]">
-            <div className="flex items-center gap-1.5 text-zinc-200 font-semibold">
-              <Waves
-                style={{ color: currentPalette.accentSecondary }}
-                className={`w-3.5 h-3.5 ${isWidgetTrackPlaying ? 'animate-pulse' : ''}`}
-              />
-              <span>{currentTrack ? 'Сейчас играет' : 'Готово к запуску'}</span>
-            </div>
-            {isWidgetTrackPlaying && (
-              <span
-                style={{ color: currentPalette.accentSecondary }}
-                className="text-[10px] font-bold tracking-wider uppercase"
-              >
-                LIVE
-              </span>
+        <div className="relative z-10 flex h-full flex-col justify-center px-7 md:px-10 py-8 max-w-[640px]">
+          <div className="onyx-hero-kicker">
+            <span className="hud-label">ISKORKA · AUDIO OS</span>
+            <span className="hud-rule-line" aria-hidden />
+            <span className="hud-label hud-label--dim">EST. 2025</span>
+            <span className="onyx-dotmatrix" aria-hidden />
+          </div>
+
+          <h1 className="app-hero-title onyx-hero-title">
+            <span className="onyx-hero-title-line">{heroLineOne}</span>
+            {heroLineTwo && (
+              <span className="onyx-hero-title-line onyx-hero-title-line--accent">{heroLineTwo}</span>
             )}
-          </div>
+          </h1>
 
-          {activeWidgetTrack ? (
-            <>
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (currentTrack?.id === activeWidgetTrack.id) {
-                      togglePlay();
-                    } else {
-                      void playTrack(activeWidgetTrack);
-                    }
-                  }}
-                  className="relative w-12 h-12 rounded-xl overflow-hidden border border-white/15 shrink-0 group/cov"
-                >
-                  {activeWidgetTrack.artwork_url ? (
-                    <img
-                      src={activeWidgetTrack.artwork_url}
-                      alt={activeWidgetTrack.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-white/[0.06] flex items-center justify-center">
-                      <Music className="w-4 h-4 text-zinc-400" />
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-black/45 opacity-0 group-hover/cov:opacity-100 flex items-center justify-center text-white transition">
-                    {isWidgetTrackPlaying ? (
-                      <Pause className="w-4 h-4 fill-current" />
-                    ) : (
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
-                    )}
-                  </div>
-                </button>
+          <p className="app-hero-sub onyx-hero-sub">{t('home.heroSubtitle')}</p>
 
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs @[880px]/home:text-sm font-bold text-white truncate">
-                    {activeWidgetTrack.title}
-                  </div>
-                  <div className="text-[11px] text-zinc-400 truncate mt-0.5">
-                    {activeWidgetTrack.artist}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => void toggleFavorite(activeWidgetTrack.id, activeWidgetTrack)}
-                  title={isWidgetFav ? 'Убрать из избранного' : 'В избранное'}
-                  className={`p-1 rounded-lg transition shrink-0 ${
-                    isWidgetFav ? 'text-pink-400' : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  <Heart className={`w-4 h-4 ${isWidgetFav ? 'fill-current' : ''}`} />
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
-                  <div
-                    style={{
-                      width: `${widgetProgress}%`,
-                      background: `linear-gradient(90deg, ${currentPalette.accent}, ${currentPalette.accentSecondary})`,
-                    }}
-                    className="h-full rounded-full transition-[width] duration-150"
-                  />
-                </div>
-                <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
-                  <span>
-                    {currentTrack?.id === activeWidgetTrack.id ? formatTime(currentTime) : '0:00'}
-                  </span>
-                  <span>
-                    {formatTime(
-                      currentTrack?.id === activeWidgetTrack.id
-                        ? duration || activeWidgetTrack.duration
-                        : activeWidgetTrack.duration
-                    )}
-                  </span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="py-2 text-center">
-              <div className="text-xs text-zinc-400">Нажми «Искра», чтобы включить поток</div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Секция «Для тебя» с адаптацией под реальную ширину контейнера */}
-      <div className="space-y-2.5">
-        <div className="flex items-center gap-2">
-          <Sparkles style={{ color: currentPalette.accentSecondary }} className="w-4 h-4" />
-          <h2 className="text-sm @[640px]/home:text-base font-bold text-white tracking-tight">
-            Для тебя
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 @[420px]/home:grid-cols-2 @[780px]/home:grid-cols-4 gap-3">
-          {forYouCards.map((card) => (
-            <div
-              key={card.id}
-              onClick={card.onOpen}
-              style={!card.cover && card.gradient ? { background: card.gradient } : undefined}
-              className="group relative h-24 rounded-3xl overflow-hidden border border-white/[0.08] bg-[#12101a] cursor-pointer shadow-md hover:border-purple-400/40 transition-all duration-300"
-            >
-              {card.cover ? (
-                <>
-                  <img
-                    src={card.cover}
-                    alt={card.title}
-                    className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#09080e]/95 via-[#09080e]/45 to-transparent" />
-                </>
-              ) : (
-                <>
-                  {card.glowColor && (
-                    <div
-                      style={{
-                        background: `radial-gradient(circle at 82% 22%, ${card.glowColor}, transparent 64%)`,
-                      }}
-                      className="absolute inset-0 pointer-events-none transition-opacity duration-300 group-hover:opacity-125"
-                    />
-                  )}
-                  <div className="absolute top-2.5 right-3.5 text-white/[0.08] group-hover:text-white/[0.14] group-hover:scale-110 transition-all duration-300 pointer-events-none">
-                    {card.waterIcon === 'heart' && <Heart className="w-11 h-11 fill-current" />}
-                    {card.waterIcon === 'library' && <Library className="w-11 h-11" />}
-                    {card.waterIcon === 'moon' && <Moon className="w-11 h-11 fill-current" />}
-                    {card.waterIcon === 'playlist' && <ListMusic className="w-11 h-11" />}
-                  </div>
-                </>
-              )}
-
-              <div className="absolute inset-x-0 bottom-0 px-3.5 py-3 flex items-center justify-between gap-2 z-10">
-                <div className="min-w-0">
-                  <div className="text-[13px] font-bold text-white truncate">{card.title}</div>
-                  <div className="text-[11px] text-zinc-300/75 truncate">{card.subtitle}</div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    card.onPlay();
-                  }}
-                  title={`Слушать: ${card.title}`}
-                  className="w-8 h-8 rounded-full bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center shadow-[0_4px_14px_rgba(168,85,247,0.45)] shrink-0 transition transform group-hover:scale-105"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Секция «Недавно прослушанные» */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <History style={{ color: currentPalette.accentSecondary }} className="w-4 h-4" />
-            <h2 className="text-sm @[640px]/home:text-base font-bold text-white tracking-tight">
-              Недавно прослушанные
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('history')}
-            className="text-xs font-medium text-zinc-400 hover:text-white transition"
-          >
-            Смотреть всё →
-          </button>
-        </div>
-
-        {recentTracks.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-white/10 bg-[#100e18]/60 px-5 py-4 flex flex-col @[520px]/home:flex-row items-start @[520px]/home:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-300 shrink-0">
-                <ListMusic className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="text-xs @[640px]/home:text-sm font-semibold text-white">
-                  История пока пустая
-                </div>
-                <div className="text-[11px] text-zinc-400">
-                  Включи любой трек или запусти «Искру» — здесь появятся недавние треки.
-                </div>
-              </div>
-            </div>
+          <div className="onyx-hero-actions">
+            <button type="button" onClick={handleHeroPlay} className="app-cta onyx-cta">
+              <Play className="w-4 h-4" />
+              {t('home.listenPlaylist')}
+            </button>
             <button
               type="button"
               onClick={() => onNavigate('ether')}
-              className="px-3.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-white transition shrink-0"
+              className="onyx-ghost-btn"
             >
-              Найти музыку
+              <Search className="w-4 h-4" />
+              {t('home.findMusic')}
             </button>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 @[420px]/home:grid-cols-2 @[780px]/home:grid-cols-4 gap-2.5">
-            {recentTracks.map((track) => {
-              const isCurrent = currentTrack?.id === track.id;
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  onClick={() => void playTrack(track, recentTracks)}
-                  className={`group flex items-center gap-3 text-left rounded-2xl border p-2 transition-all duration-200 min-w-0 ${
-                    isCurrent
-                      ? 'bg-purple-500/15 border-purple-400/45'
-                      : 'bg-[#100e18]/85 hover:bg-[#171324] border-white/[0.06] hover:border-purple-400/35'
-                  }`}
-                >
-                  <div className="relative w-11 h-11 rounded-xl overflow-hidden bg-white/[0.04] shrink-0">
-                    {track.artwork_url ? (
-                      <img
-                        src={track.artwork_url}
-                        alt={track.title}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-zinc-500">
-                        <Music className="w-4 h-4" />
-                      </div>
-                    )}
 
-                    <div
-                      className={`absolute inset-0 bg-black/45 flex items-center justify-center transition ${
-                        isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                      }`}
-                    >
-                      {isCurrent && isPlaying ? (
-                        <Pause className="w-4 h-4 text-white fill-current" />
-                      ) : (
-                        <Play className="w-4 h-4 text-white fill-current ml-0.5" />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="min-w-0 flex-1 pr-1">
-                    <div
-                      className={`text-xs font-bold truncate ${
-                        isCurrent ? 'text-purple-300' : 'text-zinc-100'
-                      }`}
-                    >
-                      {track.title}
-                    </div>
-                    <div className="text-[11px] text-zinc-500 truncate mt-0.5">
-                      {track.artist}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+          <div className="onyx-hero-meta">
+            <span className="onyx-meta-chip">
+              <span className="onyx-meta-value">{String(availableTracks.length).padStart(2, '0')}</span>
+              <span className="hud-label hud-label--dim">{t('nav.tracksCount')}</span>
+            </span>
+            <span className="onyx-meta-chip">
+              <span className="onyx-meta-value">{String(favorites.length).padStart(2, '0')}</span>
+              <span className="hud-label hud-label--dim">{t('nav.favorites')}</span>
+            </span>
+            <span className="onyx-meta-chip onyx-meta-chip--live">
+              <Radio className="w-3.5 h-3.5" />
+              <span className="hud-label">SC · LIVE SEARCH</span>
+            </span>
           </div>
-        )}
-      </div>
+        </div>
+      </section>
+
+      <Shelf
+        title={t('home.recent')}
+        hudIndex="01"
+        hudCode="RECENT / HISTORY"
+        count={recentCards.length}
+        onSeeAll={() => onNavigate('history')}
+      >
+        {recentCards.map((card, idx) => (
+          <MediaCard key={card.id} card={card} index={idx} />
+        ))}
+      </Shelf>
+
+      <Shelf
+        title={t('home.forYou')}
+        hudIndex="02"
+        hudCode="CURATED / FOR YOU"
+        count={forYouCards.length}
+        onSeeAll={() => onNavigate('library')}
+      >
+        {forYouCards.map((card, idx) => (
+          <MediaCard key={card.id} card={card} index={idx} />
+        ))}
+      </Shelf>
+
+      <section className="app-wave-card onyx-wave-card relative overflow-hidden rounded-[24px] p-6 md:p-7 flex flex-col sm:flex-row sm:items-center gap-5">
+        <span className="onyx-wave-bars" aria-hidden>
+          {Array.from({ length: 28 }).map((_, i) => (
+            <i key={i} style={{ height: `${18 + ((i * 37) % 60)}%` }} />
+          ))}
+        </span>
+        <div className="relative z-10 flex items-center gap-4 min-w-0 flex-1">
+          <span className="onyx-wave-icon">
+            <Sparkles className="w-5 h-5" />
+          </span>
+          <div className="min-w-0">
+            <div className="onyx-hero-kicker mb-1.5">
+              <span className="hud-label hud-label--dim">PERSONAL WAVE</span>
+              <span className="hud-rule-line" aria-hidden />
+              <span className="hud-label">AI · MIX</span>
+            </div>
+            <div className="text-[19px] font-bold text-[var(--iskorka-text)] tracking-tight">
+              {t('nav.wave')}
+            </div>
+            <div className="text-[13px] text-[var(--iskorka-muted)] mt-1.5">
+              {t('home.personalMix')}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void startMyWave()}
+          disabled={isWaveLoading}
+          className="app-cta onyx-cta relative z-10 self-start sm:self-auto disabled:opacity-60"
+        >
+          {isWaveLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Play className="w-4 h-4" />
+          )}
+          {t('home.listen')}
+        </button>
+      </section>
     </div>
   );
 }

@@ -152,9 +152,12 @@ pub async fn download_track(sc: &SoundCloudClient, mut track: Track) -> Result<T
             }
         })
         .collect();
+    // track.id приходит из интерфейса: без очистки через него можно
+    // выйти из каталога загрузок (../library.json и т.п.).
+    let safe_id = crate::security::sanitize_component(&track.id);
+    let file_name = format!("{}_{}.{}", safe_name.trim(), safe_id, ext);
 
-    let file_path =
-        storage::get_downloads_dir().join(format!("{}_{}.{}", safe_name.trim(), track.id, ext));
+    let file_path = storage::get_downloads_dir().join(file_name);
     fs::write(&file_path, &bytes).map_err(|e| format!("Ошибка записи на диск: {}", e))?;
 
     track.source = "offline".into();
@@ -188,13 +191,22 @@ pub async fn proxy_stream_to_temp(
     sc: &SoundCloudClient,
     track_id: &str,
     transcoding_url: &str,
+    force: bool,
 ) -> Result<String, String> {
+    // Имя файла кэша строится из track_id, поэтому оставляем только
+    // безопасные символы (защита от path traversal).
+    let track_id = crate::security::sanitize_component(track_id);
+    let track_id = track_id.as_str();
     let my_gen = stream_gen().fetch_add(1, Ordering::SeqCst) + 1;
 
     let cache_dir = storage::get_base_dir().join("stream_cache");
     let _ = fs::create_dir_all(&cache_dir);
 
-    if let Some(cached) = check_cached_track(&cache_dir, track_id) {
+    if force {
+        for ext in ["m4a", "mp3"] {
+            let _ = fs::remove_file(cache_dir.join(format!("{}.{}", track_id, ext)));
+        }
+    } else if let Some(cached) = check_cached_track(&cache_dir, track_id) {
         return Ok(cached);
     }
 

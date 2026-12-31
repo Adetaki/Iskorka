@@ -10,7 +10,7 @@ pub struct Track {
     pub artist: String,
     pub album: String,
     pub duration: u64,
-    pub source: String, // "local" | "offline" | "soundcloud"
+    pub source: String, // "local" | "offline" | "soundcloud" | "youtube"
     pub file_path: Option<String>,
     pub stream_url: Option<String>,
     pub artwork_url: Option<String>,

@@ -1,16 +1,31 @@
-import { Clock, Music, Play, Trash2 } from 'lucide-react';
+import { useMemo } from 'react';
+import { Clock, Trash2 } from '../components/ui/onyx-icons';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { useI18n, useT } from '../i18n';
+import { TrackRow } from '../components/tracks/TrackRow';
+import { Track } from '../types/track';
 
-function formatPlayedAt(ts: number): string {
+const LOCALES = {
+  ru: 'ru-RU',
+  en: 'en-US',
+  uk: 'uk-UA',
+  es: 'es-ES',
+} as const;
+
+function formatPlayedAt(
+  ts: number,
+  t: (k: string, v?: Record<string, string | number>) => string,
+  locale: string
+): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'только что';
+  if (diffSec < 60) return t('history.justNow');
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} мин назад`;
+  if (diffMin < 60) return t('history.minAgo', { n: diffMin });
   const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `${diffHours} ч назад`;
+  if (diffHours < 24) return t('history.hourAgo', { n: diffHours });
 
   const d = new Date(ts);
-  return d.toLocaleDateString('ru-RU', {
+  return d.toLocaleDateString(locale, {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -18,103 +33,61 @@ function formatPlayedAt(ts: number): string {
   });
 }
 
-function formatDuration(sec?: number): string {
-  if (!sec || isNaN(sec)) return '--:--';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s < 10 ? '0' : ''}${s}`;
-}
-
 export function HistoryPage() {
+  const t = useT();
+  const language = useI18n((s) => s.language);
   const history = usePlayerStore((s) => s.history);
-  const currentTrack = usePlayerStore((s) => s.currentTrack);
-  const playTrack = usePlayerStore((s) => s.playTrack);
   const clearHistory = usePlayerStore((s) => s.clearHistory);
 
-  const uniqueTracks = history.map((item) => item.track);
+  const uniqueTracks = useMemo<Track[]>(
+    () => Array.from(new Map(history.map((item) => [item.track.id, item.track])).values()),
+    [history]
+  );
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-extrabold text-white tracking-tight">
-            История прослушивания
+          <h1 className="text-[26px] font-extrabold text-[var(--iskorka-text)] tracking-tight">
+            {t('history.title')}
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Последние {history.length} запущенных треков
+          <p className="text-xs text-[var(--iskorka-muted)] mt-1">
+            {t('history.subtitle', { count: history.length })}
           </p>
         </div>
 
         {history.length > 0 && (
           <button
+            type="button"
             onClick={clearHistory}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-red-500/15 border border-white/10 hover:border-red-500/40 text-xs font-semibold text-zinc-300 hover:text-red-300 transition"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-[var(--iskorka-inset-bg)] hover:bg-rose-500/15 border border-[var(--iskorka-hairline)] hover:border-rose-500/40 text-xs font-semibold text-[var(--iskorka-text-soft)] hover:text-rose-300 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Очистить</span>
+            <span>{t('history.clear')}</span>
           </button>
         )}
       </div>
 
       {history.length === 0 ? (
-        <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-10 flex flex-col items-center justify-center text-center">
-          <Clock className="w-8 h-8 text-zinc-600 mb-2.5" />
-          <div className="text-sm font-semibold text-zinc-300">История пока пуста</div>
-          <div className="text-xs text-zinc-500 mt-1">
-            Включи любой трек или «Искру» — он появится здесь
+        <div className="iskorka-glass rounded-[22px] p-10 flex flex-col items-center justify-center text-center">
+          <span className="w-14 h-14 rounded-2xl bg-[var(--iskorka-inset-bg)] border border-[var(--iskorka-hairline)] flex items-center justify-center text-[var(--iskorka-accent-2)] mb-3">
+            <Clock className="w-6 h-6" />
+          </span>
+          <div className="text-sm font-bold text-[var(--iskorka-text)]">{t('history.empty')}</div>
+          <div className="text-xs text-[var(--iskorka-muted)] mt-1.5 max-w-sm">
+            {t('history.emptyText')}
           </div>
         </div>
       ) : (
-        <div className="space-y-1.5">
-          {history.map((entry, idx) => {
-            const { track, playedAt } = entry;
-            const active = currentTrack?.id === track.id;
-            return (
-              <button
-                key={`${track.id}-${playedAt}-${idx}`}
-                onClick={() => void playTrack(track, uniqueTracks)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl border text-left transition group ${
-                  active
-                    ? 'bg-purple-600/15 border-purple-500/40'
-                    : 'bg-white/[0.02] hover:bg-white/[0.05] border-white/[0.05]'
-                }`}
-              >
-                <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0">
-                  {track.artwork_url ? (
-                    <img
-                      src={track.artwork_url}
-                      alt={track.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <Music className="w-4 h-4 text-zinc-500" />
-                  )}
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                    <Play className="w-4 h-4 text-white fill-current ml-0.5" />
-                  </div>
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div
-                    className={`text-xs sm:text-sm font-bold truncate ${
-                      active ? 'text-purple-300' : 'text-white'
-                    }`}
-                  >
-                    {track.title}
-                  </div>
-                  <div className="text-xs text-zinc-400 truncate">{track.artist}</div>
-                </div>
-
-                <span className="text-[11px] text-zinc-500 hidden sm:inline shrink-0">
-                  {formatPlayedAt(playedAt)}
-                </span>
-
-                <span className="text-[11px] font-mono text-zinc-500 w-11 text-right shrink-0">
-                  {formatDuration(track.duration)}
-                </span>
-              </button>
-            );
-          })}
+        <div className="iskorka-glass rounded-[22px] p-2.5 space-y-1">
+          {history.map((entry, idx) => (
+            <TrackRow
+              key={`${entry.track.id}-${entry.playedAt}-${idx}`}
+              track={entry.track}
+              queue={uniqueTracks}
+              rightLabel={formatPlayedAt(entry.playedAt, t, LOCALES[language])}
+            />
+          ))}
         </div>
       )}
     </div>

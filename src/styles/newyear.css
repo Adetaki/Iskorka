@@ -1,0 +1,342 @@
+/* ==========================================================================
+   ISKORKA · НОВОГОДНИЕ УКРАШЕНИЯ
+   Декоративный слой: гирлянда под топбаром, ёлочные шары, морозные
+   снежинки-кристаллы, снегопад и тёплое свечение. Отключается кнопкой
+   в топбаре или тумблером в настройках (pref holidayDecor).
+   ========================================================================== */
+
+.ny-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+/* Мягкое праздничное свечение по углам */
+.ny-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(12px);
+}
+.ny-glow--gold {
+  top: -160px;
+  right: -70px;
+  width: 470px;
+  height: 390px;
+  background: radial-gradient(circle, rgba(255, 212, 140, 0.15), transparent 64%);
+}
+.ny-glow--ice {
+  left: 16%;
+  bottom: -180px;
+  width: 540px;
+  height: 350px;
+  background: radial-gradient(circle, rgba(var(--iskorka-accent-2-rgb, 201, 184, 255), 0.13), transparent 66%);
+}
+
+/* Кристаллы-снежинки на фоне */
+.ny-flake {
+  position: absolute;
+  color: color-mix(in srgb, var(--iskorka-accent-2, #c9b8ff) 68%, #ffe1ad);
+  opacity: 0.2;
+  filter: drop-shadow(0 0 12px rgba(var(--iskorka-accent-2-rgb, 201, 184, 255), 0.32));
+  animation: ny-spin 96s linear infinite;
+}
+.ny-flake--a {
+  right: 30px;
+  bottom: 122px;
+  width: 122px;
+  height: 122px;
+}
+.ny-flake--b {
+  left: 262px;
+  bottom: 128px;
+  width: 86px;
+  height: 86px;
+  opacity: 0.13;
+  animation-duration: 128s;
+  animation-direction: reverse;
+}
+.ny-flake--c {
+  left: 268px;
+  top: 108px;
+  width: 54px;
+  height: 54px;
+  opacity: 0.1;
+  animation-duration: 150s;
+}
+
+/* Гирлянда-лампочки под верхней панелью */
+.ny-garland {
+  position: absolute;
+  top: 66px;
+  left: 250px;
+  right: 22px;
+  height: 34px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+.ny-garland-wire {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 224, 168, 0.4) 7%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 224, 168, 0.4) 93%,
+    transparent 100%
+  );
+}
+.ny-bulb {
+  --ny-bulb: 255, 214, 140;
+  position: relative;
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin-top: var(--ny-drop, 8px);
+  border-radius: 50%;
+  background: rgb(var(--ny-bulb));
+  box-shadow:
+    0 0 6px 1px rgba(var(--ny-bulb), 0.85),
+    0 0 14px 2px rgba(var(--ny-bulb), 0.32);
+  animation: ny-twinkle 3.6s ease-in-out infinite;
+}
+.ny-bulb::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: calc(var(--ny-drop, 8px) - 4px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.12));
+  transform: translateX(-50%);
+}
+.ny-bulb--gold {
+  --ny-bulb: 255, 214, 140;
+}
+.ny-bulb--ice {
+  --ny-bulb: 176, 224, 255;
+}
+.ny-bulb--warm {
+  --ny-bulb: 255, 176, 150;
+}
+.ny-bulb--rose {
+  --ny-bulb: 255, 150, 190;
+}
+
+/* Ёлочные шары на нитях справа сверху */
+.ny-baubles {
+  position: absolute;
+  top: 66px;
+  right: 36px;
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+}
+.ny-bauble {
+  --ny-bulb: 255, 214, 140;
+  position: relative;
+  display: block;
+  width: var(--ny-size, 12px);
+  height: var(--ny-size, 12px);
+  margin-top: calc(14px + var(--ny-drop, 0px));
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff6d8 0%, #f4c56a 34%, #b57a2e 74%, #6f4316 100%);
+  box-shadow:
+    inset -3px -5px 8px rgba(0, 0, 0, 0.42),
+    0 6px 12px -5px rgba(0, 0, 0, 0.7),
+    0 0 14px -2px rgba(var(--ny-bulb), 0.45);
+  transform-origin: 50% -18px;
+  animation: ny-sway 5.8s ease-in-out infinite;
+}
+.ny-bauble::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: calc(14px + var(--ny-drop, 0px));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.1));
+  transform: translateX(-50%);
+}
+.ny-bauble::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  top: 14%;
+  width: 32%;
+  height: 26%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  filter: blur(0.5px);
+}
+.ny-bauble--gold {
+  --ny-bulb: 255, 214, 140;
+  background: radial-gradient(circle at 34% 28%, #fff6d8 0%, #f4c56a 34%, #b57a2e 74%, #6f4316 100%);
+}
+.ny-bauble--berry {
+  --ny-bulb: 255, 130, 160;
+  background: radial-gradient(circle at 34% 28%, #ffd9e2 0%, #e1607f 36%, #9c2748 76%, #561024 100%);
+}
+.ny-bauble--ice {
+  --ny-bulb: 170, 215, 255;
+  background: radial-gradient(circle at 34% 28%, #f2fbff 0%, #9cc9ee 36%, #4e7fb8 76%, #1e3a63 100%);
+}
+.ny-bauble--accent {
+  --ny-bulb: 201, 184, 255;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #f6f0ff 0%,
+    var(--iskorka-accent-2, #c9b8ff) 36%,
+    color-mix(in srgb, var(--iskorka-accent, #9d82f7) 80%, #241a4a) 78%,
+    #140e26 100%
+  );
+}
+
+/* Снегопад */
+.ny-snow {
+  position: absolute;
+  inset: 0;
+}
+.ny-snow-particle {
+  position: absolute;
+  top: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff 0%, rgba(255, 255, 255, 0.7) 55%, rgba(255, 255, 255, 0.18) 100%);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.45);
+  animation-name: ny-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes ny-fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(var(--ny-drift, 20px), calc(100vh + 28px), 0);
+  }
+}
+@keyframes ny-twinkle {
+  0%,
+  100% {
+    opacity: 0.42;
+    filter: brightness(0.85);
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.25);
+    transform: scale(1.12);
+  }
+}
+@keyframes ny-sway {
+  0%,
+  100% {
+    transform: rotate(-3.2deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+@keyframes ny-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Кнопка-переключатель украшений в топбаре */
+.onyx-icon-btn.holiday-toggle.is-active {
+  color: #ffe6b8 !important;
+  border-color: rgba(255, 214, 140, 0.42) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 22px -6px rgba(255, 200, 120, 0.6),
+    0 10px 20px -14px rgba(0, 0, 0, 0.95) !important;
+}
+.onyx-icon-btn.holiday-toggle.is-active svg {
+  filter: drop-shadow(0 0 6px rgba(255, 210, 130, 0.55));
+}
+
+/* Светлая тема */
+html[data-theme-mode='light'] .ny-snow-particle {
+  background: radial-gradient(circle at 35% 35%, #fff 0%, #d9cdf8 72%);
+  box-shadow: 0 0 5px rgba(120, 95, 220, 0.35);
+}
+html[data-theme-mode='light'] .ny-flake {
+  opacity: 0.16;
+  color: color-mix(in srgb, var(--iskorka-accent, #7a5fe0) 72%, #b88a3a);
+  filter: drop-shadow(0 0 10px rgba(var(--iskorka-accent-rgb, 122, 95, 224), 0.22));
+}
+html[data-theme-mode='light'] .ny-glow--gold {
+  opacity: 0.75;
+}
+html[data-theme-mode='light'] .onyx-icon-btn.holiday-toggle.is-active {
+  color: #a86a12 !important;
+  border-color: rgba(190, 130, 40, 0.45) !important;
+}
+
+/* Адаптив */
+@media (max-width: 1180px) {
+  .ny-bauble:nth-child(4),
+  .ny-bauble:nth-child(5) {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .ny-garland {
+    left: 96px;
+  }
+  .ny-flake--b {
+    display: none;
+  }
+}
+html[data-compact-sidebar='true'] .ny-garland {
+  left: 98px;
+}
+html[data-compact-sidebar='true'] .ny-flake--b {
+  left: 112px;
+}
+html[data-compact-sidebar='true'] .ny-flake--c {
+  left: 118px;
+}
+@media (max-width: 820px) {
+  .ny-garland {
+    left: 20px;
+  }
+  .ny-baubles {
+    right: 16px;
+    gap: 20px;
+  }
+  .ny-bauble:nth-child(3) {
+    display: none;
+  }
+}
+
+/* Уважение к reduce-motion */
+html[data-reduce-motion='true'] .ny-snow {
+  display: none;
+}
+html[data-reduce-motion='true'] .ny-bulb,
+html[data-reduce-motion='true'] .ny-bauble,
+html[data-reduce-motion='true'] .ny-flake {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-snow {
+    display: none;
+  }
+  .ny-bulb,
+  .ny-bauble,
+  .ny-flake {
+    animation: none !important;
+  }
+}

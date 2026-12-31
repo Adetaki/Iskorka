@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "iskorka",
-  "version": "1.1.2",
+  "version": "1.3.0",
   "identifier": "com.iskorka.app",
   "build": {
     "beforeDevCommand": "npm run dev",

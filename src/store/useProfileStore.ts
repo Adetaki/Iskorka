@@ -1,10 +1,18 @@
 import { create } from 'zustand';
 
+export type AvatarShape = 'rounded' | 'circle';
+
 export interface UserProfile {
   nickname: string;
   bio: string;
   avatarUrl: string | null;
   bannerUrl: string | null;
+  /** Отдельный фон всей страницы профиля (может быть GIF). */
+  backgroundUrl: string | null;
+  avatarShape: AvatarShape;
+  bannerHeight: number;
+  bannerBlur: number;
+  backgroundDim: number;
 }
 
 export interface ListeningStats {
@@ -21,6 +29,7 @@ interface ProfileState {
   updateProfile: (patch: Partial<UserProfile>) => void;
   setAvatarFromFile: (file: File) => Promise<void>;
   setBannerFromFile: (file: File) => Promise<void>;
+  setBackgroundFromFile: (file: File) => Promise<void>;
   recordTrackStarted: () => void;
   recordTrackCompleted: () => void;
   addListeningSeconds: (seconds: number) => void;
@@ -30,11 +39,20 @@ interface ProfileState {
 const PROFILE_STORAGE_KEY = 'iskorka_user_profile_v1';
 const STATS_STORAGE_KEY = 'iskorka_listening_stats_v1';
 
+const MAX_AVATAR_BYTES = 3 * 1024 * 1024;
+const MAX_BANNER_BYTES = 6 * 1024 * 1024;
+const MAX_BACKGROUND_BYTES = 8 * 1024 * 1024;
+
 const DEFAULT_PROFILE: UserProfile = {
   nickname: 'Слушатель',
   bio: 'Слушаю музыку. Наслаждаюсь моментом.',
   avatarUrl: null,
   bannerUrl: null,
+  backgroundUrl: null,
+  avatarShape: 'rounded',
+  bannerHeight: 224,
+  bannerBlur: 0,
+  backgroundDim: 0.55,
 };
 
 const DEFAULT_STATS: ListeningStats = {
@@ -52,27 +70,44 @@ function todayKey(): string {
   return `${y}-${m}-${day}`;
 }
 
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 function loadProfile(): UserProfile {
   try {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!raw) return DEFAULT_PROFILE;
+    if (!raw) return { ...DEFAULT_PROFILE };
     const parsed = JSON.parse(raw);
     return {
-      nickname: typeof parsed.nickname === 'string' && parsed.nickname.trim() ? parsed.nickname : DEFAULT_PROFILE.nickname,
+      nickname:
+        typeof parsed.nickname === 'string' && parsed.nickname.trim()
+          ? parsed.nickname
+          : DEFAULT_PROFILE.nickname,
       bio: typeof parsed.bio === 'string' ? parsed.bio : DEFAULT_PROFILE.bio,
       avatarUrl: typeof parsed.avatarUrl === 'string' ? parsed.avatarUrl : null,
       bannerUrl: typeof parsed.bannerUrl === 'string' ? parsed.bannerUrl : null,
+      backgroundUrl:
+        typeof parsed.backgroundUrl === 'string' ? parsed.backgroundUrl : null,
+      avatarShape: parsed.avatarShape === 'circle' ? 'circle' : 'rounded',
+      bannerHeight: clampNumber(parsed.bannerHeight, 140, 360, DEFAULT_PROFILE.bannerHeight),
+      bannerBlur: clampNumber(parsed.bannerBlur, 0, 24, DEFAULT_PROFILE.bannerBlur),
+      backgroundDim: clampNumber(parsed.backgroundDim, 0, 0.95, DEFAULT_PROFILE.backgroundDim),
     };
   } catch {
-    return DEFAULT_PROFILE;
+    return { ...DEFAULT_PROFILE };
   }
 }
 
-function saveProfile(profile: UserProfile): void {
+function saveProfile(profile: UserProfile): boolean {
   try {
     localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    return true;
   } catch {
-    // игнорируем переполнение квоты
+    // переполнение квоты — сообщаем наверх, чтобы UI показал ошибку
+    return false;
   }
 }
 
@@ -111,7 +146,21 @@ function saveStats(stats: ListeningStats): void {
   }
 }
 
-async function compressImageFile(file: File, maxWidth: number, maxHeight: number, quality = 0.84): Promise<string> {
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error('Ошибка чтения файла'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function compressImageFile(
+  file: File,
+  maxWidth: number,
+  maxHeight: number,
+  quality = 0.84
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -142,6 +191,34 @@ async function compressImageFile(file: File, maxWidth: number, maxHeight: number
   });
 }
 
+function isAnimatedImage(file: File): boolean {
+  const type = (file.type || '').toLowerCase();
+  return type === 'image/gif' || type === 'image/apng';
+}
+
+/**
+ * Анимированные картинки (GIF/APNG) нельзя прогонять через canvas — теряется
+ * анимация. Поэтому сохраняем их как есть, но ограничиваем размер файла,
+ * чтобы не выбить квоту localStorage.
+ */
+async function prepareImageFile(
+  file: File,
+  maxWidth: number,
+  maxHeight: number,
+  quality: number,
+  maxBytes: number
+): Promise<string> {
+  if (isAnimatedImage(file)) {
+    if (file.size > maxBytes) {
+      throw new Error(
+        `Файл слишком большой (${(file.size / 1024 / 1024).toFixed(1)} МБ). Максимум — ${(maxBytes / 1024 / 1024).toFixed(0)} МБ.`
+      );
+    }
+    return readFileAsDataUrl(file);
+  }
+  return compressImageFile(file, maxWidth, maxHeight, quality);
+}
+
 let lastStatsPersistTs = 0;
 
 export const useProfileStore = create<ProfileState>((set, get) => ({
@@ -156,18 +233,31 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     if (!next.nickname.trim()) {
       next.nickname = DEFAULT_PROFILE.nickname;
     }
-    saveProfile(next);
+    next.bannerHeight = clampNumber(next.bannerHeight, 140, 360, DEFAULT_PROFILE.bannerHeight);
+    next.bannerBlur = clampNumber(next.bannerBlur, 0, 24, DEFAULT_PROFILE.bannerBlur);
+    next.backgroundDim = clampNumber(next.backgroundDim, 0, 0.95, DEFAULT_PROFILE.backgroundDim);
+
+    if (!saveProfile(next)) {
+      // не удалось сохранить (обычно переполнение квоты) — откатываемся,
+      // чтобы интерфейс не показывал картинку, которая исчезнет после перезапуска
+      throw new Error('Недостаточно места для сохранения изображения. Попробуй файл поменьше.');
+    }
     set({ profile: next });
   },
 
   setAvatarFromFile: async (file) => {
-    const compressed = await compressImageFile(file, 320, 320, 0.86);
-    get().updateProfile({ avatarUrl: compressed });
+    const data = await prepareImageFile(file, 360, 360, 0.86, MAX_AVATAR_BYTES);
+    get().updateProfile({ avatarUrl: data });
   },
 
   setBannerFromFile: async (file) => {
-    const compressed = await compressImageFile(file, 1440, 560, 0.84);
-    get().updateProfile({ bannerUrl: compressed });
+    const data = await prepareImageFile(file, 1600, 640, 0.84, MAX_BANNER_BYTES);
+    get().updateProfile({ bannerUrl: data });
+  },
+
+  setBackgroundFromFile: async (file) => {
+    const data = await prepareImageFile(file, 1920, 1080, 0.8, MAX_BACKGROUND_BYTES);
+    get().updateProfile({ backgroundUrl: data });
   },
 
   recordTrackStarted: () => {

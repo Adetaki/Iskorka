@@ -1,4 +1,5 @@
 use crate::library::storage;
+use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -115,4 +116,86 @@ pub fn clear_app_cache() -> Result<(), String> {
         let _ = fs::create_dir_all(&dir);
     }
     Ok(())
+}
+
+#[derive(Debug, Serialize)]
+pub struct CacheBreakdown {
+    pub stream_cache_mb: f64,
+    pub lyrics_cache_mb: f64,
+    pub other_cache_mb: f64,
+    pub downloads_mb: f64,
+    pub total_mb: f64,
+    pub stream_cache_files: usize,
+}
+
+fn dir_stats(dir: &Path) -> (u64, usize) {
+    let mut files = Vec::new();
+    collect_files(dir, &mut files);
+    let bytes = files.iter().map(|(_, sz, _)| *sz).sum();
+    (bytes, files.len())
+}
+
+#[tauri::command]
+pub fn get_cache_breakdown() -> CacheBreakdown {
+    let base = storage::get_base_dir();
+    let (stream_bytes, stream_files) = dir_stats(&base.join("stream_cache"));
+    let (lyrics_bytes, _) = dir_stats(&base.join("lyrics_cache"));
+    let (other_bytes, _) = dir_stats(&base.join("cache"));
+    let (downloads_bytes, _) = dir_stats(&storage::get_downloads_dir());
+
+    let total_bytes = stream_bytes + lyrics_bytes + other_bytes;
+
+    CacheBreakdown {
+        stream_cache_mb: bytes_to_mb(stream_bytes),
+        lyrics_cache_mb: bytes_to_mb(lyrics_bytes),
+        other_cache_mb: bytes_to_mb(other_bytes),
+        downloads_mb: bytes_to_mb(downloads_bytes),
+        total_mb: bytes_to_mb(total_bytes),
+        stream_cache_files: stream_files,
+    }
+}
+
+#[tauri::command]
+pub fn clear_stream_cache() -> Result<(), String> {
+    let dir = storage::get_base_dir().join("stream_cache");
+    if dir.exists() {
+        fs::remove_dir_all(&dir)
+            .map_err(|e| format!("Ошибка очистки кэша потоков: {}", e))?;
+    }
+    let _ = fs::create_dir_all(&dir);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn clear_lyrics_cache() -> Result<(), String> {
+    let dir = storage::get_base_dir().join("lyrics_cache");
+    if dir.exists() {
+        fs::remove_dir_all(&dir)
+            .map_err(|e| format!("Ошибка очистки кэша текстов: {}", e))?;
+    }
+    let _ = fs::create_dir_all(&dir);
+    Ok(())
+}
+
+/// Удаляет из кэша потоков самые старые файлы, пока размер не станет меньше limit_mb.
+#[tauri::command]
+pub fn trim_stream_cache(limit_mb: u64) -> f64 {
+    let dir = storage::get_base_dir().join("stream_cache");
+    let mut files = Vec::new();
+    collect_files(&dir, &mut files);
+    let mut current: u64 = files.iter().map(|(_, sz, _)| *sz).sum();
+    let limit_bytes = limit_mb.saturating_mul(1024 * 1024);
+    if limit_bytes == 0 || current <= limit_bytes {
+        return bytes_to_mb(current);
+    }
+    files.sort_by_key(|(_, _, modified)| *modified);
+    for (path, size, _) in files {
+        if current <= limit_bytes {
+            break;
+        }
+        if fs::remove_file(&path).is_ok() {
+            current = current.saturating_sub(size);
+        }
+    }
+    bytes_to_mb(current)
 }

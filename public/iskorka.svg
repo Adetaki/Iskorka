@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="spark" x1="12" y1="56" x2="54" y2="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6d4fd4"/>
+      <stop offset="0.52" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#f5f0ff"/>
+    </linearGradient>
+    <linearGradient id="small" x1="44" y1="26" x2="58" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#efe9ff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.46" r="0.55">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#7c5cd6" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#7c5cd6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="16" fill="#0a0713"/>
+  <circle cx="32" cy="30" r="30" fill="url(#glow)"/>
+  <ellipse cx="32" cy="32" rx="27" ry="11" transform="rotate(-26 32 32)" stroke="#cbb9ff" stroke-opacity="0.22" stroke-width="1.1"/>
+  <circle cx="54" cy="23" r="1.6" fill="#d9ccff" opacity="0.75"/>
+  <circle cx="10" cy="42" r="1.2" fill="#bfaeff" opacity="0.5"/>
+  <path d="M32 6 Q35.4 26 56 32 Q35.4 38 32 58 Q28.6 38 8 32 Q28.6 26 32 6 Z" fill="url(#spark)"/>
+  <path d="M50 11 Q51.6 16.6 57 18.2 Q51.6 19.8 50 25.4 Q48.4 19.8 43 18.2 Q48.4 16.6 50 11 Z" fill="url(#small)" opacity="0.94"/>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" stroke="#ffffff" stroke-opacity="0.06"/>
+</svg>

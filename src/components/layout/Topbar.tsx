@@ -1,39 +1,55 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isTauri } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
-  Search,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  History,
   Home,
   Library,
-  Heart,
   ListMusic,
-  History,
-  Settings,
-  Waves,
-  Play,
   Loader2,
+  Minus,
   Music,
-  Compass,
+  Play,
+  Search,
+  Settings,
+  Snowflake,
+  Square,
+  UserRound,
   X,
-} from 'lucide-react';
+} from '../ui/onyx-icons';
 import { PageId, Track } from '../../types/track';
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { usePlayerStore } from '../../store/usePlayerStore';
-import { searchSoundCloud } from '../../lib/tauri';
+import { searchMusic } from '../../lib/musicSearch';
+import { useSourceStore } from '../../store/useSourceStore';
+import { useThemeStore } from '../../store/useThemeStore';
+import { useT } from '../../i18n';
 
 interface TopbarProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
+  onBack?: () => void;
+  onForward?: () => void;
+  canBack?: boolean;
+  canForward?: boolean;
 }
 
-const pageTitles: Record<PageId, string> = {
-  home: 'Главная',
-  library: 'Медиатека',
-  favorites: 'Избранное',
-  playlists: 'Плейлисты',
-  history: 'История',
-  ether: 'Поиск',
-  settings: 'Настройки',
-  profile: 'Профиль',
-};
+interface NavTab {
+  id: PageId;
+  labelKey: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+/* Короткая навигация в стиле референса: главное всегда под рукой. */
+const NAV_TABS: NavTab[] = [
+  { id: 'home', labelKey: 'nav.home', icon: Home },
+  { id: 'history', labelKey: 'nav.history', icon: History },
+  { id: 'library', labelKey: 'nav.library', icon: Library },
+  { id: 'ether', labelKey: 'nav.search', icon: Search },
+];
 
 interface QuickCommand {
   id: string;
@@ -44,9 +60,20 @@ interface QuickCommand {
   action: () => void;
 }
 
-export function Topbar({ activePage, onNavigate }: TopbarProps) {
-  const { allAvailableTracks, playlists, deletedPlaylistIds } = useLibraryStore();
+export function Topbar({
+  activePage,
+  onNavigate,
+  onBack,
+  onForward,
+  canBack = false,
+  canForward = false,
+}: TopbarProps) {
+  const t = useT();
+  const { allAvailableTracks, playlists, deletedPlaylistIds, setSearchQuery } = useLibraryStore();
   const { playTrack, startMyWave } = usePlayerStore();
+  const musicSource = useSourceStore((s) => s.source);
+  const holidayDecor = useThemeStore((s) => s.ui.holidayDecor);
+  const setUiPref = useThemeStore((s) => s.setUiPref);
 
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -55,6 +82,16 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const appWindow = useMemo(() => {
+    if (!isTauri()) return null;
+    try {
+      return getCurrentWindow();
+    } catch {
+      return null;
+    }
+  }, []);
+  const showWindowControls = Boolean(appWindow);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -81,6 +118,10 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
   }, []);
 
   useEffect(() => {
+    setSearchQuery(query);
+  }, [query, setSearchQuery]);
+
+  useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
       setScResults([]);
@@ -91,7 +132,7 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
     let cancelled = false;
     setScLoading(true);
     const timer = window.setTimeout(() => {
-      searchSoundCloud(trimmed)
+      searchMusic(trimmed, musicSource)
         .then((tracks) => {
           if (!cancelled) {
             setScResults(tracks.slice(0, 6));
@@ -110,59 +151,37 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, musicSource]);
 
   const commands: QuickCommand[] = useMemo(() => {
     const base: QuickCommand[] = [
       {
         id: 'cmd_wave',
-        label: 'Запустить Искру',
-        hint: 'Бесконечный поток под твой вкус',
-        keywords: 'искра волна поток ai stream радио',
-        icon: Waves,
+        label: t('topbar.cmdWave'),
+        hint: t('topbar.cmdWaveHint'),
+        keywords: 'искра волна поток spark wave stream радио',
+        icon: Play,
         action: () => {
           startMyWave();
           setOpen(false);
         },
       },
-      {
-        id: 'nav_home',
-        label: 'Главная',
-        hint: 'Стартовый экран и быстрый доступ',
-        keywords: 'главная home старт',
-        icon: Home,
+      ...NAV_TABS.map((tab) => ({
+        id: `nav_${tab.id}`,
+        label: t(tab.labelKey),
+        hint: t('topbar.cmdSearchHint'),
+        keywords: `${tab.id} ${t(tab.labelKey).toLowerCase()}`,
+        icon: tab.icon,
         action: () => {
-          onNavigate('home');
+          onNavigate(tab.id);
           setOpen(false);
         },
-      },
-      {
-        id: 'nav_ether',
-        label: 'Поиск по SoundCloud',
-        hint: 'Открыть страницу поиска треков',
-        keywords: 'поиск soundcloud sc эфир треки',
-        icon: Compass,
-        action: () => {
-          onNavigate('ether');
-          setOpen(false);
-        },
-      },
-      {
-        id: 'nav_library',
-        label: 'Медиатека',
-        hint: 'Локальные папки и скачанные треки',
-        keywords: 'медиатека библиотека папки оффлайн локальные',
-        icon: Library,
-        action: () => {
-          onNavigate('library');
-          setOpen(false);
-        },
-      },
+      })),
       {
         id: 'nav_favorites',
-        label: 'Избранное',
-        hint: 'Лайкнутые и автоскачанные треки',
-        keywords: 'избранное лайки сердечко любимые',
+        label: t('nav.favorites'),
+        hint: t('topbar.cmdFavoritesHint'),
+        keywords: 'избранное favorites лайки',
         icon: Heart,
         action: () => {
           onNavigate('favorites');
@@ -171,9 +190,9 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
       },
       {
         id: 'nav_playlists',
-        label: 'Плейлисты',
-        hint: 'Управление подборками и обложками',
-        keywords: 'плейлисты подборки альбомы',
+        label: t('nav.playlists'),
+        hint: t('topbar.cmdPlaylistsHint'),
+        keywords: 'плейлисты playlists подборки',
         icon: ListMusic,
         action: () => {
           onNavigate('playlists');
@@ -181,21 +200,21 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
         },
       },
       {
-        id: 'nav_history',
-        label: 'История прослушивания',
-        hint: 'Последние запущенные треки',
-        keywords: 'история последние прослушанные недавние history',
-        icon: History,
+        id: 'nav_profile',
+        label: t('nav.profile'),
+        hint: t('profile.localProfile'),
+        keywords: 'профиль profile',
+        icon: UserRound,
         action: () => {
-          onNavigate('history');
+          onNavigate('profile');
           setOpen(false);
         },
       },
       {
         id: 'nav_settings',
-        label: 'Настройки, темы и прокси',
-        hint: 'Оформление, своя тема, SOCKS5/HTTP',
-        keywords: 'настройки темы цвета прокси vpn socks5 оформление',
+        label: t('nav.settings'),
+        hint: t('topbar.cmdSettingsHint'),
+        keywords: 'настройки settings темы цвета',
         icon: Settings,
         action: () => {
           onNavigate('settings');
@@ -208,9 +227,9 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
     for (const pl of visiblePlaylists) {
       base.push({
         id: `pl_${pl.id}`,
-        label: `Плейлист: ${pl.name}`,
-        hint: `${pl.track_ids.length} треков`,
-        keywords: `плейлист ${pl.name.toLowerCase()}`,
+        label: `${t('topbar.playlist')}: ${pl.name}`,
+        hint: `${pl.track_ids.length} ${t('topbar.playlistHint')}`,
+        keywords: `${t('topbar.playlist').toLowerCase()} ${pl.name.toLowerCase()}`,
         icon: ListMusic,
         action: () => {
           onNavigate('playlists');
@@ -220,7 +239,7 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
     }
 
     return base;
-  }, [onNavigate, startMyWave, playlists, deletedPlaylistIds]);
+  }, [onNavigate, startMyWave, playlists, deletedPlaylistIds, t]);
 
   const filteredCommands = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -240,9 +259,10 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
     if (!q) return [];
     return allAvailableTracks()
       .filter(
-        (t) =>
-          t.title.toLowerCase().includes(q) ||
-          t.artist.toLowerCase().includes(q)
+        (tr) =>
+          tr.title.toLowerCase().includes(q) ||
+          tr.artist.toLowerCase().includes(q) ||
+          tr.album.toLowerCase().includes(q)
       )
       .slice(0, 4);
   }, [allAvailableTracks, query]);
@@ -253,13 +273,43 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
   };
 
   return (
-    <header className="relative h-14 px-6 border-b border-white/[0.06] bg-[#08070d]/90 backdrop-blur-md flex items-center justify-between gap-4 shrink-0 z-30">
-      <h1 className="text-xs font-bold tracking-wider uppercase text-zinc-300 shrink-0">
-        {pageTitles[activePage]}
-      </h1>
+    <header
+      data-tauri-drag-region
+      className="app-topbar onyx-topbar relative h-[64px] px-5 flex items-center gap-3 shrink-0 z-30 select-none"
+    >
+      {/* История / вперёд */}
+      <div className="topbar-nav-cluster flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={!canBack}
+          title={t('common.back')}
+          className="app-icon-btn onyx-icon-btn disabled:opacity-35 disabled:cursor-default"
+        >
+          <ChevronLeft className="w-[17px] h-[17px]" />
+        </button>
+        <button
+          type="button"
+          onClick={onForward}
+          disabled={!canForward}
+          title={t('common.forward')}
+          className="app-icon-btn onyx-icon-btn disabled:opacity-35 disabled:cursor-default"
+        >
+          <ChevronRight className="w-[17px] h-[17px]" />
+        </button>
+      </div>
 
-      <div ref={containerRef} className="relative w-full max-w-md mx-auto">
-        <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <div className="topbar-page-hud hidden md:flex items-center gap-2.5 shrink-0" aria-hidden>
+        <span className="hud-dot" />
+        <span className="hud-label hud-label--dim">DSK / 01</span>
+        <span className="topbar-page-name">{t(`nav.${activePage === 'ether' ? 'search' : activePage}`)}</span>
+      </div>
+
+      {/* Глобальный поиск: рефрактивная капсула */}
+      <div ref={containerRef} className="topbar-search relative flex-1 max-w-[620px] mx-auto min-w-0">
+        <span className="topbar-search-icon absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
+          <Search className="w-[17px] h-[17px]" strokeWidth={1.4} />
+        </span>
         <input
           ref={inputRef}
           type="text"
@@ -269,37 +319,35 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
             setQuery(e.target.value);
             setOpen(true);
           }}
-          placeholder="Поиск по SoundCloud, медиатеке и разделам..."
-          className="w-full bg-[#12101c] border border-white/[0.08] rounded-full pl-9 pr-24 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-purple-500/50 transition"
+          placeholder={t('topbar.placeholder')}
+          className="app-search-input onyx-search-input w-full h-10 rounded-full pl-11 pr-16 text-[13px]"
         />
-
-        <div className="flex items-center gap-1.5 absolute right-2 top-1/2 -translate-y-1/2">
-          {query && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setScResults([]);
-                inputRef.current?.focus();
-              }}
-              className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.06] transition shrink-0"
-              title="Очистить"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-
-          <span className="text-[10px] font-mono text-zinc-500 bg-white/[0.04] border border-white/[0.07] px-2 py-0.5 rounded-full pointer-events-none shrink-0">
-            Ctrl + K
+        {!query && (
+          <span className="topbar-kbd absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+            ⌘ K
           </span>
-        </div>
+        )}
+        {query && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setScResults([]);
+              inputRef.current?.focus();
+            }}
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-[var(--iskorka-muted)] hover:text-white hover:bg-white/[0.06] transition shrink-0"
+            title={t('topbar.clear')}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
 
         {open && (
-          <div className="absolute left-0 right-0 mt-2 rounded-2xl bg-[#12101a] border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.75)] overflow-hidden max-h-[70vh] overflow-y-auto z-50">
+          <div className="app-search-pop onyx-pop absolute left-0 right-0 mt-2 rounded-2xl border border-white/[0.08] shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden max-h-[70vh] overflow-y-auto z-50">
             {filteredCommands.length > 0 && (
               <div className="p-2">
                 <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                  Разделы и действия
+                  {t('topbar.sections')}
                 </div>
                 <div className="space-y-0.5">
                   {filteredCommands.map((cmd) => {
@@ -311,7 +359,7 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
                         className="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.05] text-left transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-7 h-7 rounded-lg bg-purple-500/15 border border-purple-500/25 flex items-center justify-center text-purple-300 shrink-0">
+                          <div className="w-7 h-7 rounded-lg bg-[var(--iskorka-accent)]/15 border border-[var(--iskorka-accent)]/25 flex items-center justify-center text-[var(--iskorka-accent-2)] shrink-0">
                             <Icon className="w-3.5 h-3.5" />
                           </div>
                           <div className="min-w-0">
@@ -331,31 +379,31 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
             {localMatches.length > 0 && (
               <div className="p-2 border-t border-white/[0.06]">
                 <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                  В твоей библиотеке
+                  {t('topbar.inLibrary')}
                 </div>
                 <div className="space-y-0.5">
-                  {localMatches.map((t) => (
+                  {localMatches.map((tr) => (
                     <button
-                      key={t.id}
-                      onClick={() => handlePlay(t, localMatches)}
+                      key={tr.id}
+                      onClick={() => handlePlay(tr, localMatches)}
                       className="w-full flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-white/[0.05] text-left transition group"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
-                          {t.artwork_url ? (
-                            <img src={t.artwork_url} alt="" className="w-full h-full object-cover" />
+                          {tr.artwork_url ? (
+                            <img src={tr.artwork_url} alt="" className="w-full h-full object-cover" />
                           ) : (
                             <Music className="w-3.5 h-3.5 text-zinc-500" />
                           )}
                         </div>
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-zinc-100 truncate">
-                            {t.title}
+                            {tr.title}
                           </div>
-                          <div className="text-[10px] text-zinc-500 truncate">{t.artist}</div>
+                          <div className="text-[10px] text-zinc-500 truncate">{tr.artist}</div>
                         </div>
                       </div>
-                      <Play className="w-3.5 h-3.5 text-purple-300 opacity-0 group-hover:opacity-100 transition shrink-0" />
+                      <Play className="w-3.5 h-3.5 text-[var(--iskorka-accent-2)] opacity-0 group-hover:opacity-100 transition shrink-0" />
                     </button>
                   ))}
                 </div>
@@ -368,41 +416,37 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                     SoundCloud
                   </span>
-                  {scLoading && <Loader2 className="w-3 h-3 animate-spin text-purple-400" />}
+                  {scLoading && <Loader2 className="w-3 h-3 animate-spin text-[var(--iskorka-accent-2)]" />}
                 </div>
 
                 {!scLoading && scResults.length === 0 ? (
                   <div className="px-2.5 py-2 text-[11px] text-zinc-500">
-                    Ничего не найдено в SoundCloud
+                    {t('topbar.nothingFound')}
                   </div>
                 ) : (
                   <div className="space-y-0.5">
-                    {scResults.map((t) => (
+                    {scResults.map((tr) => (
                       <button
-                        key={t.id}
-                        onClick={() => handlePlay(t, scResults)}
+                        key={tr.id}
+                        onClick={() => handlePlay(tr, scResults)}
                         className="w-full flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-white/[0.05] text-left transition group"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
-                            {t.artwork_url ? (
-                              <img
-                                src={t.artwork_url}
-                                alt=""
-                                className="w-full h-full object-cover"
-                              />
+                            {tr.artwork_url ? (
+                              <img src={tr.artwork_url} alt="" className="w-full h-full object-cover" />
                             ) : (
                               <Music className="w-3.5 h-3.5 text-zinc-500" />
                             )}
                           </div>
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-zinc-100 truncate">
-                              {t.title}
+                              {tr.title}
                             </div>
-                            <div className="text-[10px] text-zinc-500 truncate">{t.artist}</div>
+                            <div className="text-[10px] text-zinc-500 truncate">{tr.artist}</div>
                           </div>
                         </div>
-                        <Play className="w-3.5 h-3.5 text-purple-300 opacity-0 group-hover:opacity-100 transition shrink-0" />
+                        <Play className="w-3.5 h-3.5 text-[var(--iskorka-accent-2)] opacity-0 group-hover:opacity-100 transition shrink-0" />
                       </button>
                     ))}
                   </div>
@@ -413,7 +457,47 @@ export function Topbar({ activePage, onNavigate }: TopbarProps) {
         )}
       </div>
 
-      <div className="w-20 hidden sm:block shrink-0" />
+      {/* Правый блок: управление окном */}
+      <div className="flex items-center justify-end gap-2 shrink-0 min-w-[76px]">
+        <button
+          type="button"
+          onClick={() => setUiPref('holidayDecor', !holidayDecor)}
+          className={`onyx-icon-btn holiday-toggle ${holidayDecor ? 'is-active' : ''}`}
+          aria-pressed={holidayDecor}
+          title={t(holidayDecor ? 'holiday.toggleOff' : 'holiday.toggleOn')}
+        >
+          <Snowflake className="w-[17px] h-[17px]" />
+        </button>
+        <div className="topbar-sys-chip hidden xl:flex items-center gap-2" aria-hidden>
+          <span className="sys-led" />
+          <span className="hud-label hud-label--dim">SYS · ONLINE</span>
+        </div>
+        {showWindowControls && appWindow && (
+          <>
+            <button
+              onClick={() => void appWindow.minimize()}
+              title="Minimize"
+              className="app-win-btn"
+            >
+              <Minus className="w-4 h-4" strokeWidth={1.8} />
+            </button>
+            <button
+              onClick={() => void appWindow.toggleMaximize()}
+              title="Maximize"
+              className="app-win-btn"
+            >
+              <Square className="w-[15px] h-[15px]" strokeWidth={1.7} />
+            </button>
+            <button
+              onClick={() => void appWindow.close()}
+              title="Close"
+              className="app-win-btn app-win-btn--close"
+            >
+              <X className="w-4 h-4" strokeWidth={1.8} />
+            </button>
+          </>
+        )}
+      </div>
     </header>
   );
 }

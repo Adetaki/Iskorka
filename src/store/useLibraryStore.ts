@@ -4,10 +4,14 @@ import {
   addToPlaylistApi,
   createPlaylistApi,
   downloadSoundCloudTrack,
+  downloadYandexTrack,
+  downloadYouTubeTrack,
   getLibraryState,
   pickAndAddFolder,
   toggleFavoriteApi,
 } from '../lib/tauri';
+import { isStreamableTrack, isYandexTrack, isYouTubeTrack } from '../lib/musicSearch';
+import { useSourceStore } from './useSourceStore';
 
 const SAVED_TRACKS_META_KEY = 'iskorka_playlist_tracks_meta_v1';
 const PLAYLIST_COVERS_KEY = 'iskorka_playlist_covers_v1';
@@ -20,6 +24,16 @@ const HIDDEN_LIBRARY_TRACKS_KEY = 'iskorka_hidden_library_tracks_v1';
 const FOLDERS_STORAGE_KEY = 'iskorka_folders_v1';
 const LOCAL_TRACKS_STORAGE_KEY = 'iskorka_local_tracks_v1';
 const OFFLINE_TRACKS_STORAGE_KEY = 'iskorka_offline_tracks_v1';
+const AUTO_DOWNLOAD_FAVORITES_KEY = 'iskorka_auto_download_favorites_v1';
+
+function loadAutoDownloadFavorites(): boolean {
+  try {
+    const raw = localStorage.getItem(AUTO_DOWNLOAD_FAVORITES_KEY);
+    return raw === null ? true : raw === 'true';
+  } catch {
+    return true;
+  }
+}
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -108,6 +122,7 @@ interface LibraryState {
   removedTrackIdsByPlaylist: Record<string, string[]>;
   hiddenLibraryTrackIds: string[];
   downloadingIds: string[];
+  autoDownloadFavorites: boolean;
   twilightUnlocked: boolean;
   twilightVisible: boolean;
   searchQuery: string;
@@ -123,6 +138,7 @@ interface LibraryState {
   removeTracksFromLibrary: (trackIds: string[]) => void;
   rememberTrackMeta: (track: Track) => void;
   downloadTrack: (track: Track) => Promise<Track | null>;
+  setAutoDownloadFavorites: (enabled: boolean) => void;
   unlockTwilight: () => void;
   setTwilightVisible: (val: boolean) => void;
   setSearchQuery: (q: string) => void;
@@ -141,6 +157,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   removedTrackIdsByPlaylist: loadJson<Record<string, string[]>>(REMOVED_TRACKS_KEY, {}),
   hiddenLibraryTrackIds: loadJson<string[]>(HIDDEN_LIBRARY_TRACKS_KEY, []),
   downloadingIds: [],
+  autoDownloadFavorites: loadAutoDownloadFavorites(),
   twilightUnlocked: false,
   twilightVisible: false,
   searchQuery: '',
@@ -285,7 +302,12 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         get().offlineTracks.some((t) => t.id === trackId);
       const alreadyDownloading = get().downloadingIds.includes(trackId);
 
-      if (candidateTrack.source === 'soundcloud' && !alreadyOffline && !alreadyDownloading) {
+      if (
+        get().autoDownloadFavorites &&
+        isStreamableTrack(candidateTrack) &&
+        !alreadyOffline &&
+        !alreadyDownloading
+      ) {
         void get().downloadTrack(candidateTrack);
       }
     } catch (e) {
@@ -434,7 +456,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     if (get().downloadingIds.includes(track.id)) return null;
     set((s) => ({ downloadingIds: [...s.downloadingIds, track.id] }));
     try {
-      const saved = await downloadSoundCloudTrack(track);
+      const saved = isYouTubeTrack(track)
+        ? await downloadYouTubeTrack(track)
+        : isYandexTrack(track)
+          ? await downloadYandexTrack(track, useSourceStore.getState().ymToken || undefined)
+          : await downloadSoundCloudTrack(track);
       const nextOffline = [...get().offlineTracks.filter((t: Track) => t.id !== saved.id), saved];
       saveTrackMeta(saved);
       saveJson(OFFLINE_TRACKS_STORAGE_KEY, nextOffline);
@@ -449,6 +475,15 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       set((s) => ({ downloadingIds: s.downloadingIds.filter((id) => id !== track.id) }));
       return null;
     }
+  },
+
+  setAutoDownloadFavorites: (enabled) => {
+    try {
+      localStorage.setItem(AUTO_DOWNLOAD_FAVORITES_KEY, String(enabled));
+    } catch {
+      // игнорируем ошибки хранилища
+    }
+    set({ autoDownloadFavorites: enabled });
   },
 
   unlockTwilight: () => set({ twilightUnlocked: true, twilightVisible: true }),

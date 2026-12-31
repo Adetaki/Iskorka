@@ -1,0 +1,313 @@
+/* ==========================================================================
+   Iskorka «Cozy Cosmos» — слой атмосферы, анимаций и визуальных эффектов.
+   Подключается после Tailwind; структурные стили живут в App.css.
+   Все анимации уважают html[data-reduce-motion='true'].
+   ========================================================================== */
+
+@property --iskorka-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  --iskorka-hairline: rgba(255, 255, 255, 0.07);
+  --iskorka-ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --iskorka-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --iskorka-ember: #c9b8ff;
+  --iskorka-ember-rgb: 201, 184, 255;
+}
+
+/* ---------- Звёздное небо ---------- */
+
+.app-starfield {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 320ms ease;
+}
+
+.app-starfield::before,
+.app-starfield::after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background-repeat: repeat;
+  will-change: opacity, transform;
+}
+
+.app-starfield::before {
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 22%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 34% 68%, rgba(216, 205, 255, 0.8), transparent),
+    radial-gradient(1.8px 1.8px at 58% 14%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 72% 52%, rgba(212, 198, 255, 0.75), transparent),
+    radial-gradient(1.2px 1.2px at 88% 78%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 22% 88%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1.6px 1.6px at 46% 42%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1px 1px at 68% 92%, rgba(216, 205, 255, 0.6), transparent);
+  background-size: 560px 560px;
+  animation: iskorka-twinkle 8s ease-in-out infinite alternate;
+}
+
+.app-starfield::after {
+  background-image:
+    radial-gradient(1px 1px at 8% 48%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.3px 1.3px at 28% 12%, rgba(212, 198, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 52% 76%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.1px 1.1px at 78% 34%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1px 1px at 94% 62%, rgba(216, 205, 255, 0.55), transparent);
+  background-size: 820px 820px;
+  animation: iskorka-twinkle 13s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes iskorka-twinkle {
+  0% {
+    opacity: 0.26;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0.58;
+    transform: translate3d(-10px, 6px, 0);
+  }
+}
+
+/* ---------- Фоновая сцена: космос / сияние / однотонный ---------- */
+
+html[data-backdrop='cosmos'] .app-starfield {
+  opacity: 1;
+}
+
+html[data-backdrop='aurora'] .app-starfield {
+  opacity: 0.35;
+}
+
+html[data-backdrop='plain'] .app-starfield {
+  opacity: 0;
+}
+
+html[data-backdrop='plain'] .app-artwork-ambient {
+  opacity: 0 !important;
+  animation: none;
+}
+
+/* ---------- Живой фон из обложки текущего трека ---------- */
+
+.app-artwork-ambient {
+  position: absolute;
+  inset: -14%;
+  z-index: 0;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  filter: blur(96px) saturate(150%);
+  opacity: var(--iskorka-ambient-opacity, 0.166);
+  transform: scale(1.12);
+  animation: iskorka-artwork-fade 900ms var(--iskorka-ease-out) both;
+  transition: opacity 400ms ease;
+}
+
+@keyframes iskorka-artwork-fade {
+  from {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+  to {
+    opacity: var(--iskorka-ambient-opacity, 0.166);
+    transform: scale(1.12);
+  }
+}
+
+html[data-theme-mode='light'] .app-artwork-ambient {
+  opacity: calc(var(--iskorka-ambient-opacity, 0.166) * 0.7);
+  filter: blur(110px) saturate(130%);
+}
+
+html[data-reduce-motion='true'] .app-artwork-ambient {
+  animation: none;
+  transition: none;
+}
+
+/* ---------- Аврора за панелями ---------- */
+
+@keyframes iskorka-aurora {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(2.5%, 2%, 0) scale(1.1);
+    opacity: 0.9;
+  }
+}
+
+/* ---------- Карточки: вращающаяся акцентная кромка ---------- */
+
+@keyframes iskorka-border-spin {
+  to {
+    --iskorka-angle: 360deg;
+  }
+}
+
+@keyframes iskorka-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Акцентные кнопки: пробегающий блик ---------- */
+
+@keyframes iskorka-sheen {
+  to {
+    transform: translateX(130%) skewX(-8deg);
+  }
+}
+
+.iskorka-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.iskorka-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 68%
+  );
+  transform: translateX(-130%) skewX(-8deg);
+}
+
+.iskorka-sheen:hover::after {
+  animation: iskorka-sheen 820ms var(--iskorka-ease-out);
+}
+
+/* ---------- Дыхание плеера и бегущий блик прогресса ---------- */
+
+@keyframes iskorka-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes iskorka-progress-flow {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Загрузка: мерцающий скелет ---------- */
+
+@keyframes iskorka-shimmer {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Страницы: мягкий влёт ---------- */
+
+@keyframes iskorka-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.997);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+/* ---------- Меню и тосты ---------- */
+
+@keyframes iskorka-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes iskorka-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(22px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes iskorka-eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* ---------- Уважение к настройке «меньше анимаций» ---------- */
+
+html[data-reduce-motion='true'] .app-starfield::before,
+html[data-reduce-motion='true'] .app-starfield::after {
+  animation: none !important;
+  opacity: 0.35;
+}
+
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+  transition-duration: 0.001ms !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+
+/* Индикаторы загрузки остаются живыми, чтобы интерфейс не выглядел зависшим */
+html[data-reduce-motion='true'] .animate-spin {
+  animation: spin 1s linear infinite !important;
+}
+
+html[data-reduce-motion='true'] .animate-pulse {
+  animation: iskorka-shimmer 2s ease-in-out infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-starfield::before,
+  .app-starfield::after,
+  .app-artwork-ambient {
+    animation: none;
+  }
+}

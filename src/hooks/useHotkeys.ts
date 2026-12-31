@@ -12,10 +12,19 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** Плюс/минус 10 секунд от текущей позиции (кнопки наушников и пультов). */
+function seekRelative(seconds: number) {
+  const state = usePlayerStore.getState();
+  const duration = state.duration || 0;
+  const target = Math.max(0, (state.currentTime || 0) + seconds);
+  state.seek(duration > 0 ? Math.min(duration, target) : target);
+}
+
 export function useHotkeys() {
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const nextTrack = usePlayerStore((s) => s.nextTrack);
   const prevTrack = usePlayerStore((s) => s.prevTrack);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -33,6 +42,21 @@ export function useHotkeys() {
       if (e.key === 'MediaPlayPause') {
         e.preventDefault();
         togglePlay();
+        return;
+      }
+      if (e.key === 'MediaStop') {
+        e.preventDefault();
+        if (isPlaying) togglePlay();
+        return;
+      }
+      if (e.key === 'MediaFastForward') {
+        e.preventDefault();
+        seekRelative(10);
+        return;
+      }
+      if (e.key === 'MediaRewind') {
+        e.preventDefault();
+        seekRelative(-10);
         return;
       }
 
@@ -53,5 +77,5 @@ export function useHotkeys() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, nextTrack, prevTrack]);
+  }, [togglePlay, nextTrack, prevTrack, isPlaying]);
 }
